@@ -38,7 +38,8 @@ class Falso(BaseHTTPRequestHandler):
 
     def dados(self, caminho, q):
         if caminho == "/v1/purchase-orders":
-            todos = [] if q["status"] != "PENDING" else [
+            cancelado = [{"id": 950, "status": "CANCELED", "supplierId": 7, "deliveryLate": True, "authorized": True, "consistent": "CONSISTENT", "totalAmount": 1}]
+            todos = cancelado if q["status"] == "CANCELED" else [] if q["status"] != "PENDING" else [
                 {"id": i, "date": dia(-9), "supplierId": 7, "buildingId": 1, "totalAmount": 10, "deliveryLate": i < 205, "authorized": True, "consistent": "CONSISTENT"} for i in range(250)
             ] + [{"id": 900, "supplierId": 8, "authorized": False, "disapproved": d, "consistent": c, "totalAmount": 5} for d, c in ((False, "CONSISTENT"), (True, "CONSISTENT"), (False, "IN_INCLUSION"))]
         elif caminho == "/v1/enterprises":
@@ -47,6 +48,8 @@ class Falso(BaseHTTPRequestHandler):
             return {"name": "Fornecedor " + caminho[-1]}
         elif caminho == "/bulk-data/v1/outcome":
             return {"data": [{"dueDate": dia(n), "creditorName": "C", "billId": 1, "installmentId": 1, "balanceAmount": v, "authorizationStatus": "S"} for n, v in ((-1, 100.1), (0, 200.2), (3, 0), (7, 0.2))]}
+        elif caminho == "/v1/purchase-requests/all/items":
+            todos = [{"purchaseRequestId": 1 if q["purchaseRequestStatus"] == "PENDING" else 2, "itemNumber": 1, "quantity": 3}]
         else:
             todos = []
         i, n = int(q["offset"]), int(q["limit"])
@@ -86,11 +89,16 @@ class Resumo(unittest.TestCase):
     def test_resumo_completo(self):
         codigo, texto, pagina = self.rodar()
         self.assertEqual(codigo, 0, texto)
-        self.assertIn("entrega atrasada: 205 (R$ 2.050,00)", texto)
+        self.assertIn("entrega atrasada: 206 (R$ 2.051,00)", texto)
         self.assertIn("Pedidos esperando autorização: 1 (R$ 5,00)", texto)
         self.assertIn(": 2 (R$ 200,40)", texto)
         self.assertIn("vencidas em aberto: 1 (R$ 100,10)", texto)
         self.assertIn("Obra &lt;b&gt;Um&lt;/b&gt;", pagina)
+        self.assertIn("Com item cancelado", pagina)
+        self.assertIn("solicitação esperando autorização: 2 (2 solicitações)", texto)
+        self.assertIn("Atendida em parte", pagina)
+        self.assertIn("2 reprovados ou com cadastro incompleto ficaram de fora", pagina)
+        self.assertIn("Em teste: confira com o Sienge", pagina)
         self.assertNotIn("segredo", pagina + texto)
         # O nome de cada fornecedor é consultado uma vez e fica guardado para o dia seguinte.
         self.assertEqual(sum("/creditors/" in c for c, _ in Falso.vistos), 2)
@@ -103,7 +111,7 @@ class Resumo(unittest.TestCase):
         codigo, texto, pagina = self.rodar()
         self.assertEqual(codigo, 1)
         self.assertIn("GET /v1/supply-contracts/measurements/all", pagina)
-        self.assertIn("205", texto)
+        self.assertIn("206", texto)
 
     def test_erros_gerais_viram_aviso(self):
         self.assertIn("recusou o usuário", self.rodar(senha="errada")[2])

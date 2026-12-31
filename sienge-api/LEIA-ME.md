@@ -1,5 +1,7 @@
 # Resumo do dia pelo Sienge
 
+**Em teste: confira com o Sienge.** O programa ainda não foi validado com um acesso real nem testado no Windows.
+
 Todo dia, uma página com o que precisa de atenção no Sienge:
 
 - pedidos com entrega atrasada;
@@ -53,7 +55,8 @@ O computador precisa estar ligado e com a sua sessão aberta nesse horário.
 ## O que conferir
 
 - Pedido atrasado é o que o próprio Sienge marca como entrega em atraso.
+- Pedido com um item cancelado aparece como "Com item cancelado", porque os outros itens podem estar pendentes. Confira no Sienge.
 - As contas mostram o saldo da parcela, sem correção. Previsões lançadas no contas a pagar também entram. A coluna Documento mostra o tipo.
-- Pedidos, medições e solicitações com mais de 180 dias ficam de fora. Mude em `periodo`, no `config.ini`.
+- Pedidos, medições e solicitações com mais de 180 dias, ou com cadastro incompleto, ficam de fora. Mude em `periodo`, no `config.ini`.
 
 Programa independente, sem vínculo com o Sienge. Foi feito com a [documentação pública das APIs](https://api.sienge.com.br/v1/docs/).

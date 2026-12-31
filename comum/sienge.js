@@ -15,12 +15,12 @@
     { id: "unidade", nome: "Unidade", nomes: ["simbolo da unidade medida", "simbolo da unidade de medida", "unidade", "un", "und", "unid"] },
     { id: "obra", nome: "Obra", nomes: ["obra", "nome da obra"] },
     { id: "autorizacao", nome: "Status de autorização", nomes: ["status de autorizacao", "autorizacao", "autorizado"] },
-    { id: "entrega", nome: "Status da entrega", nomes: ["status entrega", "status da entrega", "situacao", "situacao do pedido"] },
+    { id: "entrega", nome: "Status da entrega", nomes: ["status entrega", "status da entrega", "situacao do pedido", "situacao"] },
   ];
   const COLUNAS_CONTAS = [
     { id: "credor", nome: "Credor", obrigatorio: true, nomes: ["credor", "nome do credor", "nome credor", "fornecedor", "nome do fornecedor"] },
     { id: "vencimento", nome: "Vencimento", obrigatorio: true, nomes: ["vencimento", "data de vencimento", "data vencimento", "dt vencimento", "data vencto", "vencto", "dt vencto", "vencimento da parcela"] },
-    { id: "valor", nome: "Valor a pagar", obrigatorio: true, nomes: ["valor a pagar", "valor liquido", "valor do saldo", "saldo", "saldo da parcela", "valor da parcela", "valor parcela", "valor original", "valor", "vl parcela", "vl liquido"] },
+    { id: "valor", nome: "Valor a pagar", obrigatorio: true, nomes: ["saldo", "saldo da parcela", "valor do saldo", "saldo a pagar", "saldo em aberto", "valor em aberto", "valor a pagar", "valor liquido", "valor da parcela", "valor parcela", "valor original", "valor", "vl parcela", "vl liquido"] },
     { id: "titulo", nome: "Título ou documento", nomes: ["titulo", "numero do titulo", "n titulo", "titulo parcela", "documento", "numero do documento", "n documento"] },
     { id: "obra", nome: "Obra ou centro de custo", nomes: ["obra", "nome da obra", "centro de custo", "nome do centro de custo", "empresa"] },
   ];
@@ -57,33 +57,58 @@
     return iso && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : "";
   }
 
+  // Reconhece "Total geral", "Subtotal" e "Total da obra X", mas não um credor chamado "Total Tintas".
+  const TOTAL = /^(sub ?)?(total|totais)( (geral|gerais|a pagar|vencid[oa]s?|((d[oae]s?|por) )?(credor|fornecedor|obra|empresa|centro de custo|dia|mes|periodo|vencimento|data|relatorio)|[0-9])\b.*)?$/;
+  // O campo total guarda o nome da linha quando ela só soma as outras.
   const emObjetos = (linhas, linhaTitulos, colunas) => linhas.slice(linhaTitulos + 1)
     .filter((l) => l.some((v) => v !== ""))
-    .map((l) => Object.fromEntries(Object.entries(colunas).map(([id, c]) => [id, l[c] ?? ""])));
+    .map((l) => ({ ...Object.fromEntries(Object.entries(colunas).map(([id, c]) => [id, l[c] ?? ""])), total: String(l.find((v) => typeof v === "string" && TOTAL.test(simples(v))) ?? "") }));
+
+  // Colunas com o mesmo nome viram "Valor", "Valor (2)", para nenhuma ser ignorada.
+  function nomearTitulos(titulos) {
+    const nomes = [], usados = new Set(Array.from(titulos, (t) => String(t ?? "").trim()));
+    Array.from(titulos).forEach((t, i) => {
+      const base = String(t ?? "").trim() || `Coluna ${i + 1}`;
+      let nome = base;
+      for (let n = 2; nomes.includes(nome) || (nome !== base && usados.has(nome)); n++) nome = `${base} (${n})`;
+      nomes.push(nome);
+    });
+    return nomes;
+  }
 
   const agrupar = (itens, chave) => itens.reduce((m, i) => m.set(chave(i), [...(m.get(chave(i)) || []), i]), new Map());
 
+  // Só estes status contam como autorizado. "Pendente de autorização" ou "Parcialmente autorizado", por exemplo, não contam.
+  const AUTORIZADO = /^(autorizad[oa]|totalmente autorizad[oa]|aprovad[oa]|sim|s|true)$/;
+  // No Sienge, um insumo cancelado já deixa o pedido inteiro "Cancelado". Por isso quem decide é a quantidade pendente.
+  const PEDE_CONFERENCIA = /cancel|^(totalmente )?(entregue|atendid[oa])$/;
+
   // Separa o que está atrasado e o que chega nos próximos dias, por fornecedor.
+  // Sem a coluna de autorização, o campo não existe no registro: cobra tudo e quem mostra o aviso é a página.
   function entregasParaCobrar(registros, hoje, dias) {
-    const fora = { naoAutorizados: 0, semData: 0, semQuantidade: 0 };
+    const fora = { naoAutorizados: 0, status: [], semData: 0, semQuantidade: 0, semPendencia: 0, totais: 0, depois: 0 };
     const itens = [];
     for (const r of registros) {
-      const fornecedor = String(r.fornecedor).trim() || "Fornecedor não informado";
-      if (!String(r.fornecedor).trim() && !lerData(r.previsto)) continue; // linha de total ou rodapé
-      if (/cancel|totalmente|^entregue/.test(simples(r.entrega))) continue;
-      const pendente = lerValor(r.pendente);
+      const pendente = lerValor(r.pendente), previsto = lerData(r.previsto);
+      const vazia = ![r.fornecedor, r.pedido, r.insumo].some((v) => String(v ?? "").trim());
+      if (r.total || vazia) { fora.totais++; continue; }
       if (Number.isNaN(pendente)) { fora.semQuantidade++; continue; }
-      if (pendente <= 0) continue;
-      if (/^(nao|n|false|pendente)$|nao autoriz|reprov|desautoriz|aguard/.test(simples(r.autorizacao))) { fora.naoAutorizados++; continue; }
-      const previsto = lerData(r.previsto);
+      if (pendente <= 0) { fora.semPendencia++; continue; }
+      if (r.autorizacao !== undefined && !AUTORIZADO.test(simples(r.autorizacao))) {
+        const status = String(r.autorizacao).trim() || "vazio";
+        fora.naoAutorizados++;
+        if (!fora.status.includes(status)) fora.status.push(status);
+        continue;
+      }
       if (!previsto) { fora.semData++; continue; }
       const atraso = diasEntre(previsto, hoje);
-      if (-atraso <= dias) itens.push({ ...r, fornecedor, pendente, previsto, atraso });
+      if (-atraso > dias) { fora.depois++; continue; }
+      itens.push({ ...r, fornecedor: String(r.fornecedor).trim() || "Fornecedor não informado", pendente, previsto, atraso, conferir: PEDE_CONFERENCIA.test(simples(r.entrega)) });
     }
     itens.sort((a, b) => b.atraso - a.atraso);
     const fornecedores = [...agrupar(itens, (i) => i.fornecedor)].map(([nome, lista]) => ({ nome, itens: lista, atrasados: lista.filter((i) => i.atraso > 0).length }));
     fornecedores.sort((a, b) => b.itens[0].atraso - a.itens[0].atraso);
-    return { fornecedores, atrasados: itens.filter((i) => i.atraso > 0).length, aVencer: itens.filter((i) => i.atraso <= 0).length, fora };
+    return { fornecedores, atrasados: itens.filter((i) => i.atraso > 0).length, aVencer: itens.filter((i) => i.atraso <= 0).length, conferir: itens.filter((i) => i.conferir).length, fora };
   }
 
   const emDias = (n) => (n === 1 ? "1 dia" : `${n} dias`);
@@ -100,14 +125,16 @@
   // Soma em centavos para não juntar erro de arredondamento.
   const somar = (itens) => itens.reduce((s, i) => s + Math.round(i.valor * 100), 0) / 100;
   function contasDaSemana(registros, hoje, dias) {
-    const ate = somarDias(hoje, dias), fora = { semData: 0, semValor: 0 }, itens = [];
+    const ate = somarDias(hoje, dias), fora = { semData: 0, semValor: 0, zeradas: 0, totais: [] }, itens = [];
     for (const r of registros) {
       const credor = String(r.credor).trim() || "Credor não informado";
       const vencimento = lerData(r.vencimento), valor = lerValor(r.valor);
-      if (!String(r.credor).trim() && !vencimento) continue; // linha de total ou rodapé
+      if (r.total) { fora.totais.push(r.total); continue; }
+      if (!String(r.credor).trim() && !vencimento) { fora.totais.push("linha sem credor e sem vencimento"); continue; }
       if (!vencimento) { fora.semData++; continue; }
       if (Number.isNaN(valor)) { fora.semValor++; continue; }
-      if (valor !== 0) itens.push({ ...r, credor, vencimento, valor });
+      if (valor === 0) { fora.zeradas++; continue; }
+      itens.push({ ...r, credor, vencimento, valor });
     }
     itens.sort((a, b) => a.vencimento.localeCompare(b.vencimento) || b.valor - a.valor);
     const vencidas = itens.filter((i) => i.vencimento < hoje), proximas = itens.filter((i) => i.vencimento >= hoje && i.vencimento <= ate);
@@ -122,12 +149,13 @@
   // Compara dois relatórios iguais tirados em dias diferentes.
   function compararRelatorios(antes, depois, chaves) {
     const tabela = (linhas) => {
-      const t = linhaDosTitulos(linhas), titulos = Array.from(linhas[t] || [], (v, i) => String(v).trim() || `Coluna ${i + 1}`);
+      const t = linhaDosTitulos(linhas), titulos = nomearTitulos(linhas[t] || []);
       return { titulos, linhas: linhas.slice(t + 1).filter((l) => l.some((v) => v !== "")) };
     };
     const a = tabela(antes), b = tabela(depois);
-    const comuns = b.titulos.filter((t, i) => a.titulos.includes(t) && b.titulos.indexOf(t) === i);
-    if (!chaves.length) return { titulos: comuns };
+    const comuns = b.titulos.filter((t) => a.titulos.includes(t));
+    const soEmUm = [...a.titulos.filter((t) => !b.titulos.includes(t)), ...b.titulos.filter((t) => !a.titulos.includes(t))];
+    if (!chaves.length) return { titulos: comuns, soEmUm };
     const normal = (v) => {
       const d = lerData(v), n = lerValor(v);
       return d || (Number.isNaN(n) ? simples(v) : String(Math.round(n * 1e6) / 1e6));
@@ -135,14 +163,14 @@
     // Código como 001.002 ou 1.500 na chave fica como texto, para não juntar itens diferentes.
     const indexar = (t) => {
       const col = chaves.map((c) => t.titulos.indexOf(c)), mapa = new Map();
-      let repetidas = 0;
+      let repetidas = 0, semChave = 0;
       for (const l of t.linhas) {
         const partes = col.map((c) => String(l[c] ?? "").trim());
-        if (!partes.some(Boolean)) continue;
+        if (!partes.some(Boolean)) { semChave++; continue; }
         const k = JSON.stringify(partes);
         if (mapa.has(k)) repetidas++; else mapa.set(k, { nome: partes.join(" / "), linha: l });
       }
-      return { mapa, repetidas };
+      return { mapa, repetidas, semChave };
     };
     const ia = indexar(a), ib = indexar(b), novos = [], sairam = [], mudaram = [];
     const valor = (t, l, titulo) => l[t.titulos.indexOf(titulo)] ?? "";
@@ -155,9 +183,9 @@
       if (campos.length) mudaram.push({ nome, campos });
     }
     for (const [k, { nome, linha }] of ia.mapa) if (!ib.mapa.has(k)) sairam.push({ nome, linha: comuns.map((c) => valor(a, linha, c)) });
-    return { titulos: comuns, novos, sairam, mudaram, iguais: ib.mapa.size - novos.length - mudaram.length, repetidas: Math.max(ia.repetidas, ib.repetidas) };
+    return { titulos: comuns, soEmUm, novos, sairam, mudaram, iguais: ib.mapa.size - novos.length - mudaram.length, repetidas: ia.repetidas + ib.repetidas, semChave: ia.semChave + ib.semChave };
   }
 
-  const api = { COLUNAS_ENTREGAS, COLUNAS_CONTAS, reconhecerColunas, emObjetos, lerData, entregasParaCobrar, mensagemDeCobranca, contasDaSemana, compararRelatorios };
+  const api = { COLUNAS_ENTREGAS, COLUNAS_CONTAS, reconhecerColunas, nomearTitulos, emObjetos, lerData, entregasParaCobrar, mensagemDeCobranca, contasDaSemana, compararRelatorios };
   if (typeof module !== "undefined") module.exports = api; else Object.assign(raiz, api);
 })(globalThis);

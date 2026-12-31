@@ -25,7 +25,10 @@ from pathlib import Path
 PASTA = Path(__file__).resolve().parent
 PAGINA = 200  # máximo que a API devolve por consulta
 MAX_NOMES = 30  # fornecedores novos consultados por dia, para não gastar a cota do pacote gratuito
-SITUACOES = ("PENDING", "PARTIALLY_DELIVERED")
+# No Sienge, um insumo cancelado já deixa o pedido inteiro como CANCELED, mesmo com outros a entregar.
+SITUACOES = {"PENDING": "Pendente", "PARTIALLY_DELIVERED": "Entregue em parte", "CANCELED": "Com item cancelado"}
+SOLICITACOES = {"PENDING": "Pendente", "PARTIALLY_ATTENDED": "Atendida em parte"}
+EM_TESTE = "Em teste: confira com o Sienge."
 
 
 class Parar(Exception):
@@ -106,6 +109,10 @@ def data(iso):
     return "/".join(reversed(iso[:10].split("-"))) if iso else ""
 
 
+def fora(n, um, varios):
+    return f" {n} {um if n == 1 else varios} {'ficou' if n == 1 else 'ficaram'} de fora." if n else ""
+
+
 def quantos(n, um, varios):
     return f"{n} {um if n == 1 else varios}"
 
@@ -170,24 +177,29 @@ def coletar(api, hoje, cfg, nomes):
     except SemAcesso as erro:
         erro_pedidos = erro
 
-    def tabela_pedidos(lista):
+    def tabela_pedidos(lista, nota):
         if erro_pedidos:
             raise SemAcesso(str(erro_pedidos))
         lista = sorted(lista, key=lambda p: p.get("date") or "")
         return {
             "quantidade": len(lista), "resumo": reais(sum(p.get("totalAmount") or 0 for p in lista)),
-            "colunas": ["Pedido", "Data", "Fornecedor", "Obra", "Valor"],
-            "linhas": [[p.get("formattedPurchaseOrderId") or p.get("id"), data(p.get("date")), nomes.fornecedor(p.get("supplierId")),
+            "nota": nota, "colunas": ["Pedido", "Data", "Situação", "Fornecedor", "Obra", "Valor"],
+            "linhas": [[p.get("formattedPurchaseOrderId") or p.get("id"), data(p.get("date")), SITUACOES.get(p.get("status"), ""), nomes.fornecedor(p.get("supplierId")),
                         nomes.obra(p.get("buildingId")), reais(p.get("totalAmount"))] for p in lista]}
 
-    parte("Pedidos com entrega atrasada", lambda: tabela_pedidos([p for p in pedidos if p.get("deliveryLate") and p.get("authorized")]))
-    parte("Pedidos esperando autorização", lambda: tabela_pedidos(
-        [p for p in pedidos if not p.get("authorized") and not p.get("disapproved") and p.get("consistent") == "CONSISTENT"]))
+    periodo = f"Pedidos dos últimos {cfg['periodo']} dias."
+    atrasados = [p for p in pedidos if p.get("deliveryLate")]
+    autorizados = [p for p in atrasados if p.get("authorized")]
+    parte("Pedidos com entrega atrasada", lambda: tabela_pedidos(autorizados, periodo + fora(len(atrasados) - len(autorizados), "não autorizado", "não autorizados")))
+    abertos = [p for p in pedidos if not p.get("authorized")]
+    esperando = [p for p in abertos if not p.get("disapproved") and p.get("consistent") == "CONSISTENT"]
+    parte("Pedidos esperando autorização", lambda: tabela_pedidos(esperando, periodo + fora(len(abertos) - len(esperando), "reprovado ou com cadastro incompleto", "reprovados ou com cadastro incompleto")))
 
     def medicoes():
         lista = api.listar("/v1/supply-contracts/measurements/all", measurementStartDate=inicio, measurementEndDate=fim, authorization="N", consistency="S")
         lista.sort(key=lambda m: m.get("dueDate") or "9999")
         return {
+            "nota": f"Medições dos últimos {cfg['periodo']} dias, só com cadastro completo.",
             "quantidade": len(lista), "resumo": reais(sum(m.get("netValue") or 0 for m in lista)),
             "colunas": ["Contrato", "Medição", "Empreiteiro", "Obra", "Vencimento", "Valor líquido"],
             "linhas": [[f"{m.get('documentId', '')} {m.get('contractNumber', '')}".strip(), m.get("measurementNumber"), nomes.fornecedor(m.get("contractSupplierId")),
@@ -195,13 +207,17 @@ def coletar(api, hoje, cfg, nomes):
     parte("Medições esperando autorização", medicoes)
 
     def solicitacoes():
-        lista = api.listar("/v1/purchase-requests/all/items", startDate=inicio, endDate=fim, authorized="false", disapproved="false",
-                           purchaseRequestConsistency="CONSISTENT", purchaseRequestStatus="PENDING")
+        lista = []
+        for situacao, nome in SOLICITACOES.items():
+            lista += [{**s, "situacao": nome} for s in api.listar(
+                "/v1/purchase-requests/all/items", startDate=inicio, endDate=fim, authorized="false", disapproved="false",
+                purchaseRequestConsistency="CONSISTENT", purchaseRequestStatus=situacao)]
         lista.sort(key=lambda s: (s.get("purchaseRequestId") or 0, s.get("itemNumber") or 0))
         return {
             "quantidade": len(lista), "resumo": quantos(len({s.get("purchaseRequestId") for s in lista}), "solicitação", "solicitações"),
-            "colunas": ["Solicitação", "Item", "Insumo", "Quantidade"],
-            "linhas": [[s.get("purchaseRequestId"), s.get("itemNumber"), " ".join(filter(None, [s.get("productDescription"), s.get("detailDescription")])),
+            "nota": f"Solicitações dos últimos {cfg['periodo']} dias, só com cadastro completo. As canceladas ficam de fora.",
+            "colunas": ["Solicitação", "Item", "Situação", "Insumo", "Quantidade pedida"],
+            "linhas": [[s.get("purchaseRequestId"), s.get("itemNumber"), s["situacao"], " ".join(filter(None, [s.get("productDescription"), s.get("detailDescription")])),
                         f"{s.get('quantity') or 0:g} {s.get('unitySymbol') or ''}".replace(".", ",").strip()] for s in lista]}
     parte("Itens de solicitação esperando autorização", solicitacoes)
 
@@ -210,20 +226,20 @@ def coletar(api, hoje, cfg, nomes):
         r = api.consultar("/bulk-data/v1/outcome", startDate=(hoje - dt.timedelta(days=cfg["dias_vencidas"])).isoformat(),
                           endDate=(hoje + dt.timedelta(days=cfg["dias_a_frente"])).isoformat(), selectionType="D",
                           correctionIndexerId=cfg["indexador"], correctionDate=fim, withBankMovements="false")
-        contas = sorted((c for c in r.get("data") or [] if (c.get("balanceAmount") or 0) > 0), key=lambda c: c.get("dueDate") or "")
+        contas = sorted((c for c in r.get("data") or [] if c.get("balanceAmount")), key=lambda c: c.get("dueDate") or "")
     except SemAcesso as erro:
         erro_contas = erro
 
-    def tabela_contas(lista):
+    def tabela_contas(lista, nota):
         if erro_contas:
             raise SemAcesso(str(erro_contas))
         return {
             "quantidade": len(lista), "resumo": reais(sum(c["balanceAmount"] for c in lista)),
-            "colunas": ["Vencimento", "Credor", "Documento", "Título", "Autorizada", "Saldo"],
+            "nota": nota, "colunas": ["Vencimento", "Credor", "Documento", "Título", "Autorizada", "Saldo"],
             "linhas": [[data(c.get("dueDate")), c.get("creditorName"), f"{c.get('documentIdentificationName') or ''} {c.get('documentNumber') or ''}".strip(),
                         f"{c.get('billId')}/{c.get('installmentId')}", "Sim" if c.get("authorizationStatus") == "S" else "Não", reais(c["balanceAmount"])] for c in lista]}
-    parte(f"Contas que vencem até {data((hoje + dt.timedelta(days=cfg['dias_a_frente'])).isoformat())}", lambda: tabela_contas([c for c in contas if (c.get("dueDate") or "")[:10] >= fim]))
-    parte("Contas vencidas em aberto", lambda: tabela_contas([c for c in contas if (c.get("dueDate") or "")[:10] < fim]))
+    parte(f"Contas que vencem até {data((hoje + dt.timedelta(days=cfg['dias_a_frente'])).isoformat())}", lambda: tabela_contas([c for c in contas if (c.get("dueDate") or "")[:10] >= fim], "Saldo das parcelas, com as previsões lançadas no contas a pagar."))
+    parte("Contas vencidas em aberto", lambda: tabela_contas([c for c in contas if (c.get("dueDate") or "")[:10] < fim], f"Vencidas há até {cfg['dias_vencidas']} dias."))
     return partes
 
 
@@ -242,14 +258,14 @@ def montar_pagina(partes, agora, rodape, aviso=""):
         if "erro" in p:
             corpo.append(f'<p class="erro">Não consultado. {e(p["erro"])}</p>')
         elif not p["quantidade"]:
-            corpo.append("<p>Nada por aqui.</p>")
+            corpo.append(f"<p>Nada por aqui. {e(p['nota'])}</p>")
         else:
-            corpo.append(f"<p><b>{p['quantidade']}</b>, {e(p['resumo'])}</p><div class=\"rolar\"><table><thead><tr>"
+            corpo.append(f"<p><b>{p['quantidade']}</b>, {e(p['resumo'])}. {e(p['nota'])}</p><div class=\"rolar\"><table><thead><tr>"
                          + "".join(f'<th scope="col">{e(c)}</th>' for c in p["colunas"]) + "</tr></thead><tbody>"
                          + "".join("<tr>" + "".join(f"<td>{e(v)}</td>" for v in linha) + "</tr>" for linha in p["linhas"]) + "</tbody></table></div>")
     return (f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>Resumo do Sienge</title><style>{ESTILO}</style></head><body><header><h1>Resumo do Sienge</h1>"
-            f"<p>{agora:%d/%m/%Y, %H:%M}. {e(rodape)}</p></header><main>{''.join(corpo)}</main></body></html>")
+            f"<p>{agora:%d/%m/%Y, %H:%M}. {e(rodape)}</p><p><b>{EM_TESTE}</b></p></header><main>{''.join(corpo)}</main></body></html>")
 
 
 def ler_config(arquivo):
@@ -294,11 +310,13 @@ class Demo:
         if "measurements" in caminho:
             return [{"documentId": "CT", "contractNumber": "45", "measurementNumber": 4, "contractSupplierId": 3, "buildingId": 10, "dueDate": self.dia(6), "netValue": 32800.0}]
         if "purchase-requests" in caminho:
-            return [{"purchaseRequestId": 77, "itemNumber": 1, "productDescription": "Bloco cerâmico", "detailDescription": "14x19x39", "quantity": 4800.0, "unitySymbol": "un"}]
+            return [] if filtros["purchaseRequestStatus"] != "PENDING" else [{"purchaseRequestId": 77, "itemNumber": 1, "productDescription": "Bloco cerâmico", "detailDescription": "14x19x39", "quantity": 4800.0, "unitySymbol": "un"}]
+        if filtros["status"] == "CANCELED":
+            return []
         if filtros["status"] == "PENDING":
-            return [{"id": 1012, "date": self.dia(-20), "supplierId": 1, "buildingId": 10, "totalAmount": 7600.0, "deliveryLate": True, "authorized": True, "consistent": "CONSISTENT"},
-                    {"id": 1021, "date": self.dia(-2), "supplierId": 2, "buildingId": 11, "totalAmount": 12340.9, "deliveryLate": False, "authorized": False, "consistent": "CONSISTENT"}]
-        return [{"id": 1015, "date": self.dia(-15), "supplierId": 2, "buildingId": 10, "totalAmount": 21450.0, "deliveryLate": True, "authorized": True, "consistent": "CONSISTENT"}]
+            return [{"id": 1012, "date": self.dia(-20), "supplierId": 1, "buildingId": 10, "status": "PENDING", "totalAmount": 7600.0, "deliveryLate": True, "authorized": True, "consistent": "CONSISTENT"},
+                    {"id": 1021, "date": self.dia(-2), "supplierId": 2, "buildingId": 11, "status": "PENDING", "totalAmount": 12340.9, "deliveryLate": False, "authorized": False, "consistent": "CONSISTENT"}]
+        return [{"id": 1015, "date": self.dia(-15), "supplierId": 2, "buildingId": 10, "status": "PARTIALLY_DELIVERED", "totalAmount": 21450.0, "deliveryLate": True, "authorized": True, "consistent": "CONSISTENT"}]
 
 
 def main(argv=None):
@@ -327,6 +345,7 @@ def main(argv=None):
     rodape = "Exemplo com dados inventados." if op.demo else f"{quantos(api.consultas if api else 0, 'consulta feita', 'consultas feitas')} ao Sienge."
     saida.write_text(montar_pagina(partes, agora, rodape, aviso), "utf-8")
     print(aviso or f"Resumo gravado em {saida}")
+    print(EM_TESTE)
     for p in partes:
         print(f"- {p['titulo']}: " + (p["erro"] if "erro" in p else f"{p['quantidade']} ({p['resumo']})" if p["quantidade"] else "nada"))
     if not op.nao_abrir:

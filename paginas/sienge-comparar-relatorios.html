@@ -16,6 +16,7 @@
 <p>Tire o mesmo relatório do Sienge em dois dias e veja o que entrou, o que saiu e o que mudou.</p>
 </header>
 <main>
+<p class="orientacao"><b>Em teste: confira com o Sienge.</b> Esta página ainda não foi validada com um relatório real.</p>
 <div class="campos"><label>Relatório antigo (.xlsx ou .csv)<input type="file" id="antes" accept=".xlsx,.csv,.txt"></label>
 <label>Relatório novo (.xlsx ou .csv)<input type="file" id="depois" accept=".xlsx,.csv,.txt"></label></div>
 <div class="botoes"><button id="exemplo" class="leve">Ver com um exemplo</button></div>
@@ -29,8 +30,8 @@
 <script src="../comum/calculos.js?v=3"></script>
 <script src="../comum/tela.js?v=3"></script>
 <script src="../comum/planilha.js?v=3"></script>
-<script src="../comum/sienge.js?v=3"></script>
-<script src="../comum/sienge-tela.js?v=3"></script>
+<script src="../comum/sienge.js?v=4"></script>
+<script src="../comum/sienge-tela.js?v=4"></script>
 <script>
 let antes = null, depois = null, planilha = null;
 const LIMITE = 200;
@@ -61,7 +62,9 @@ function calcular() {
   if (!chaves.length) return orientar("Marque pelo menos uma coluna que identifica cada linha.");
   const r = compararRelatorios(antes, depois, chaves), total = r.novos.length + r.sairam.length + r.mudaram.length;
   responder(total ? quantos(total, "diferença", "diferenças") : "Nada mudou", [`${quantos(r.novos.length, "linha nova", "linhas novas")}, ${quantos(r.sairam.length, "saiu", "saíram")}, ${quantos(r.mudaram.length, "mudou", "mudaram")} e ${quantos(r.iguais, "ficou igual", "ficaram iguais")}.`,
-    r.repetidas ? `Atenção: ${quantos(r.repetidas, "linha tem", "linhas têm")} a mesma identificação de outra e não ${r.repetidas === 1 ? "foi comparada" : "foram comparadas"}. Marque mais uma coluna para separar.` : ""]);
+    r.repetidas ? `Atenção: ${quantos(r.repetidas, "linha tem", "linhas têm")} a mesma identificação de outra e não ${r.repetidas === 1 ? "foi comparada" : "foram comparadas"}. Marque mais uma coluna para separar.` : "",
+    r.semChave ? `Atenção: ${quantos(r.semChave, "linha está", "linhas estão")} sem a identificação marcada e não ${r.semChave === 1 ? "foi comparada" : "foram comparadas"}.` : "",
+    r.soEmUm.length ? `Atenção: ${quantos(r.soEmUm.length, "coluna existe", "colunas existem")} só em um dos relatórios e não ${r.soEmUm.length === 1 ? "foi comparada" : "foram comparadas"}: ${r.soEmUm.join(", ")}.` : ""]);
   const mudancas = r.mudaram.flatMap((m) => m.campos.map((c) => [m.nome, c.campo, mostrar(c.antes), mostrar(c.depois)])), nome = chaves.join(" / ");
   const por = (legenda, titulos, linhas) => {
     if (!linhas.length) return;

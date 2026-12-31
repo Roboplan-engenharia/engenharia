@@ -35,11 +35,11 @@ test("Excel e CSV do mesmo relatório dão o mesmo resultado", async () => {
   assert.deepStrictEqual(resumo(x), resumo(c));
   assert.match(resumo(x)[0][2], /Pedido 1012: Cimento CP II, 200 sc, obra Residencial Exemplo\. Previsto para 05\/01\/2027, 10 dias de atraso\./);
 });
-test("entregas: ignora entregue, cancelada e rodapé, e conta o que não leu", () => {
+test("entregas: ignora entregue e rodapé, e conta o que não leu", () => {
   const base = { fornecedor: "F", pedido: 1, insumo: "I", pendente: "5", previsto: "10/01/2027", entrega: "", autorizacao: "Autorizado" };
-  const r = s.entregasParaCobrar([base, { ...base, pendente: 0 }, { ...base, entrega: "Cancelada" }, { ...base, fornecedor: "", previsto: "" }, { ...base, previsto: "?" }, { ...base, pendente: "abc" }, { ...base, autorizacao: "Não" }, { ...base, previsto: "30/01/2027" }], HOJE, 7);
+  const r = s.entregasParaCobrar([base, { ...base, pendente: 0 }, { ...base, fornecedor: "", pedido: "", insumo: "", previsto: "" }, { ...base, previsto: "?" }, { ...base, pendente: "abc" }, { ...base, autorizacao: "Não" }, { ...base, previsto: "30/01/2027" }], HOJE, 7);
   assert.strictEqual(r.atrasados, 1);
-  assert.deepStrictEqual(r.fora, { naoAutorizados: 1, semData: 1, semQuantidade: 1 });
+  assert.deepStrictEqual(r.fora, { naoAutorizados: 1, status: ["Não"], semData: 1, semQuantidade: 1, semPendencia: 1, totais: 1, depois: 1 });
 });
 test("contas a pagar separa vencidas e próximas", async () => {
   const linhas = await p.lerPlanilha(bytes("contas-a-pagar.csv")), r = s.reconhecerColunas(linhas, s.COLUNAS_CONTAS);
@@ -54,7 +54,35 @@ test("contas a pagar separa vencidas e próximas", async () => {
 test("conta sem credor entra na soma; linha de total não entra", () => {
   const c = s.contasDaSemana([{ credor: "", vencimento: "16/01/2027", valor: "10" }, { credor: "", vencimento: "", valor: "999" }, { credor: "A", vencimento: "", valor: "1" }], HOJE, 7);
   assert.strictEqual(c.totalProximo, 10);
-  assert.deepStrictEqual(c.fora, { semData: 1, semValor: 0 });
+  assert.deepStrictEqual(c.fora, { semData: 1, semValor: 0, zeradas: 0, totais: ["linha sem credor e sem vencimento"] });
+});
+test("entregas: só cobra status reconhecido como autorizado", () => {
+  const cobra = (autorizacao) => s.entregasParaCobrar([{ fornecedor: "F", pedido: 1, insumo: "I", pendente: 5, previsto: "10/01/2027", ...(autorizacao === undefined ? {} : { autorizacao }) }], HOJE, 7);
+  for (const a of ["Autorizado", "AUTORIZADA", "Aprovado", "Sim", undefined]) assert.strictEqual(cobra(a).atrasados, 1, String(a));
+  for (const a of ["Pendente de autorização", "Em análise", "Parcialmente autorizado", "Não autorizado", "Reprovado", "N", ""]) {
+    const r = cobra(a);
+    assert.deepStrictEqual([r.atrasados, r.fora.naoAutorizados, r.fora.status], [0, 1, [a || "vazio"]], a);
+  }
+});
+test("entregas: a quantidade pendente decide, não a situação", () => {
+  const r = s.entregasParaCobrar(["Cancelado", "Entregue parcialmente", "Parcialmente entregue", "Totalmente entregue", "Pendente"].map((entrega, i) =>
+    ({ fornecedor: "F", pedido: i, insumo: "I", pendente: 5, previsto: "10/01/2027", autorizacao: "Autorizado", entrega })), HOJE, 7);
+  assert.strictEqual(r.atrasados, 5);
+  assert.deepStrictEqual(r.fornecedores[0].itens.filter((i) => i.conferir).map((i) => i.entrega), ["Cancelado", "Totalmente entregue"]);
+});
+test("contas: prefere o saldo e não soma linha de total", () => {
+  const linhas = [["Credor", "Vencimento", "Valor líquido", "Saldo", "Histórico"], ["Total Tintas Ltda", "16/01/2027", "1.000,00", "200,00", ""], ["A", "16/01/2027", "50", "50", ""],
+    ["Total geral", "16/01/2027", "1.050,00", "250,00", ""], ["", "16/01/2027", "1.050,00", "250,00", "Subtotal da obra X"]];
+  const r = s.reconhecerColunas(linhas, s.COLUNAS_CONTAS), c = s.contasDaSemana(s.emObjetos(linhas, r.linha, r.colunas), HOJE, 7);
+  assert.strictEqual(linhas[0][r.colunas.valor], "Saldo");
+  assert.strictEqual(c.totalProximo, 250);
+  assert.deepStrictEqual(c.fora.totais, ["Total geral", "Subtotal da obra X"]);
+});
+test("compara colunas de mesmo nome e avisa o que não comparou", () => {
+  const r = s.compararRelatorios([["Item", "Valor", "Valor", "Velha"], ["1", "7", "5", "x"], ["", "9", "9", "x"]], [["Item", "Valor", "Valor"], ["1", "7", "99"]], ["Item"]);
+  assert.deepStrictEqual(r.mudaram, [{ nome: "1", campos: [{ campo: "Valor (2)", antes: "5", depois: "99" }] }]);
+  assert.deepStrictEqual([r.soEmUm, r.semChave, r.iguais], [["Velha"], 1, 0]);
+  assert.deepStrictEqual(s.nomearTitulos(["V", "V", "V (2)", ""]), ["V", "V (3)", "V (2)", "Coluna 4"]);
 });
 test("compara dois relatórios", () => {
   const antes = [["Relatório"], ["Título", "Credor", "Valor"], ["1", "A", "1.000,00"], ["2", "B", "50"], ["3", "C", "7"]];
