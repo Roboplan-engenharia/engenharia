@@ -65,16 +65,32 @@
     return (forma === "cilindro" ? Math.PI * (a / 2) ** 2 * b : a * b * c) * quantidade;
   }
 
-  // itens: [{contratado, anterior, atual, preco}]. Retenção em %.
+  // Multiplica números decimais e devolve centavos inteiros, sem o erro do ponto flutuante:
+  // 33,3 x 249,95 é 8323,335, mas o computador guarda 8323,33499... e arredondaria para baixo.
+  function centavos(...fatores) {
+    let produto = 1n, casas = 0;
+    for (const f of fatores) {
+      const [digitos, expoente = "0"] = String(f).split("e");
+      const [inteiro, decimal = ""] = digitos.split(".");
+      produto *= BigInt(inteiro + decimal);
+      casas += decimal.length - Number(expoente);
+    }
+    if (casas <= 2) return Number(produto * 10n ** BigInt(2 - casas));
+    const divisor = 10n ** BigInt(casas - 2);
+    return Number((produto * 2n + divisor) / (divisor * 2n));
+  }
+
+  // itens: [{contratado, anterior, atual, preco}], sem negativos. Retenção em %.
   function medir(itens, retencao) {
-    const linhas = itens.map((i) => ({
-      valor: Math.round(i.atual * i.preco * 100) / 100,
+    const emCentavos = itens.map((i) => centavos(i.atual, i.preco));
+    const bruto = emCentavos.reduce((s, v) => s + v, 0);
+    const retido = centavos(bruto, retencao, 0.0001); // 0,01 dos centavos e 0,01 da porcentagem
+    const linhas = itens.map((i, k) => ({
+      valor: emCentavos[k] / 100,
       saldo: i.contratado - i.anterior - i.atual,
       acumulado: (i.anterior + i.atual) / i.contratado,
     }));
-    const bruto = Math.round(linhas.reduce((s, l) => s + l.valor, 0) * 100) / 100;
-    const retido = Math.round(bruto * retencao) / 100;
-    return { linhas, bruto, retido, liquido: Math.round((bruto - retido) * 100) / 100 };
+    return { linhas, bruto: bruto / 100, retido: retido / 100, liquido: (bruto - retido) / 100 };
   }
 
   function caixasDePiso(area, perda, areaCaixa) {

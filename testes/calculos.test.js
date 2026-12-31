@@ -49,3 +49,19 @@ test("caixas de piso", () => {
   assert.strictEqual(c.caixasDePiso(20, 10, 2.2).caixas, 10);
   assert.strictEqual(c.caixasDePiso(20, 10, 2).caixas, 11);
 });
+test("medição bate no centavo", () => {
+  const item = (atual, preco) => ({ contratado: 1e6, anterior: 0, atual, preco });
+  assert.strictEqual(c.medir([item(33.3, 249.95)], 0).bruto, 8323.34);
+  const r = c.medir([item(1, 70943.4)], 12.5);
+  assert.deepStrictEqual([r.retido, r.liquido], [8867.93, 62075.47]);
+  assert.strictEqual(c.medir([item(1.005, 1)], 0).bruto, 1.01);
+  assert.strictEqual(c.medir([item(0.0000001, 100000000)], 0).bruto, 10);
+  assert.strictEqual(c.medir([item(0, 10)], 5).liquido, 0);
+  // Confere por outro caminho: contas só com inteiros, em milésimos e centavos.
+  for (let k = 1; k < 3000; k++) {
+    const q = (k * 7919) % 500000, p = (k * 104729) % 900000, ret = (k * 31) % 2000;
+    const bruto = Math.floor((q * p + 500) / 1000), retido = Math.floor((bruto * ret + 5000) / 10000);
+    const m = c.medir([item(q / 1000, p / 100)], ret / 100);
+    assert.deepStrictEqual([m.bruto, m.retido, m.liquido], [bruto / 100, retido / 100, (bruto - retido) / 100]);
+  }
+});

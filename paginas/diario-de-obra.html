@@ -13,7 +13,7 @@
 <a class="marca" href="../index.html"><img src="../comum/marca/roboplan-branco.svg" alt="Roboplan, página inicial" width="591" height="115"></a>
 <a href="../index.html">Ver todos os códigos</a>
 <h1>Preencher o diário de obra</h1>
-<p>Escreva o dia, mande no grupo ou salve em PDF. Os diários ficam guardados neste navegador.</p>
+<p>Escreva o dia, mande no grupo ou salve em PDF. Os diários e o rascunho ficam guardados neste navegador.</p>
 </header>
 <main>
 <div class="campos">
@@ -31,6 +31,8 @@
 <label>Ocorrências<textarea id="ocorrencias" rows="3" placeholder="Atraso na entrega do aço"></textarea></label>
 <div class="botoes"><button id="salvar">Salvar diário</button><button id="copiar" class="leve">Copiar texto</button><button id="imprimir" class="leve">Imprimir ou salvar em PDF</button><button id="novo-diario" class="leve">Começar outro</button></div>
 <div id="resposta" role="status"></div>
+<div id="escolhas" class="botoes"></div>
+<ul id="guardados" class="linhas"></ul>
 <h2>Diários salvos</h2>
 <ul id="lista" class="linhas"></ul>
 <p class="nota">Limpar os dados do navegador apaga os diários. Salve em PDF os que precisa manter.</p>
@@ -40,65 +42,133 @@
 <script src="../comum/tela.js?v=2"></script>
 <script>
 const CAMPOS = ["obra", "data", "responsavel", "manha", "tarde", "equipe", "servicos", "materiais", "ocorrencias"];
-let diarios = recuperar("diarios-de-obra"), mudou = false;
+const pegar = (d) => Object.fromEntries(CAMPOS.map((c) => [c, d[c] || ""]));
 const atual = () => Object.fromEntries(CAMPOS.map((c) => [c, $(c).value.trim()]));
+const igual = (a, b) => JSON.stringify(pegar(a)) === JSON.stringify(pegar(b));
+const mesmoDia = (a, b) => a.data === b.data && a.obra.toLowerCase() === b.obra.toLowerCase();
+// Sempre lê de novo, porque outra aba pode ter salvado um diário.
+const salvos = () => recuperar("diarios-de-obra");
+let base = {}; // como o diário da tela estava quando foi aberto ou salvo
+let guardados = []; // textos deixados de lado para abrir um diário que já existia
+const mudou = () => !igual(atual(), base);
 const titulo = (d) => `Diário de obra: ${d.obra}, ${dataBR(d.data)}`;
 const secoes = (d) => [["Tempo", `Manhã: ${d.manha}\nTarde: ${d.tarde}`], ["Equipe", d.equipe], ["Serviços do dia", d.servicos], ["Materiais e equipamentos", d.materiais], ["Ocorrências", d.ocorrencias || "Sem ocorrências."], ["Responsável", d.responsavel]];
+function avisar(texto, escolhas = []) {
+  orientar(texto);
+  $("escolhas").replaceChildren(...escolhas.map(([nome, acao]) => {
+    const botao = novo("button", nome, { class: "leve" });
+    botao.onclick = acao;
+    return botao;
+  }));
+}
 function completo() {
   const d = atual();
   if (d.obra && d.data) return d;
-  orientar("Preencha o nome da obra e a data.");
+  avisar("Preencha o nome da obra e a data.");
   return null;
 }
+function guardarRascunho() {
+  return guardar("rascunho-diario-de-obra", [{ campos: atual(), base, guardados }]);
+}
+// Pede um segundo toque para não apagar sem querer.
+function botaoApagar(nome, descricao, apagar) {
+  const botao = novo("button", nome, { class: "tirar", "aria-label": `${nome} ${descricao}` });
+  botao.onclick = () => {
+    if (botao.textContent !== nome) return apagar();
+    botao.textContent = nome + " mesmo?";
+    botao.setAttribute("aria-label", `${nome} mesmo? ${descricao}`);
+  };
+  return botao;
+}
+function linha(d, texto, nomeAbrir, abrir, nomeApagar, apagar) {
+  const li = novo("li"), botao = novo("button", nomeAbrir, { class: "leve", "aria-label": `${nomeAbrir} ${texto}` });
+  botao.onclick = abrir;
+  li.append(novo("span", texto, { class: "cresce" }), botao, botaoApagar(nomeApagar, texto, apagar));
+  return li;
+}
 function listar() {
-  diarios.sort((a, b) => b.data.localeCompare(a.data));
-  $("lista").replaceChildren(...diarios.map((d) => {
-    const li = novo("li"), abrir = novo("button", "Abrir", { class: "leve", "aria-label": "Abrir " + titulo(d) }), apagar = novo("button", "Apagar", { class: "tirar", "aria-label": "Apagar " + titulo(d) });
-    abrir.onclick = () => {
-      // Guarda o que estava na tela antes de trocar de diário.
-      if (mudou && !salvar()) return;
-      preencher(d);
-      orientar(`Aberto: ${titulo(d)}`);
+  const diarios = salvos().sort((a, b) => b.data.localeCompare(a.data));
+  $("lista").replaceChildren(...diarios.map((d) => linha(d, `${dataBR(d.data)} ${d.obra}`,
+    "Abrir", () => trocar(() => {
+      preencher(d, d);
+      avisar(`Aberto: ${titulo(d)}`);
       scrollTo(0, 0);
-    };
-    // Pede um segundo toque para não apagar sem querer.
-    apagar.onclick = () => {
-      if (apagar.textContent === "Apagar") return void (apagar.textContent = "Apagar mesmo?");
-      diarios = diarios.filter((x) => x !== d);
-      guardar("diarios-de-obra", diarios);
+    }),
+    "Apagar", () => {
+      guardar("diarios-de-obra", salvos().filter((x) => !igual(x, d)));
       listar();
-    };
-    li.append(novo("span", `${dataBR(d.data)} ${d.obra}`, { class: "cresce" }), abrir, apagar);
-    return li;
-  }));
+    })));
   if (!diarios.length) $("lista").append(novo("li", "Nenhum diário salvo ainda."));
+  $("guardados").replaceChildren(...guardados.map((g) => linha(g, `Não salvo: ${dataBR(g.data)} ${g.obra}`,
+    "Voltar a ele", () => trocar(() => {
+      guardados = guardados.filter((x) => x !== g);
+      preencher(g, {});
+      listar();
+      avisar("Seu texto voltou para a tela. Ele ainda não foi salvo.");
+    }),
+    "Descartar", () => {
+      guardados = guardados.filter((x) => x !== g);
+      guardarRascunho();
+      listar();
+    })));
 }
-function preencher(d) {
-  CAMPOS.forEach((c) => ($(c).value = d[c]));
-  mudou = false;
+function preencher(d, novaBase) {
+  CAMPOS.forEach((c) => ($(c).value = d[c] || ""));
+  base = pegar(novaBase);
+  guardarRascunho();
 }
-function salvar() {
+// Antes de trocar o que está na tela, salva o texto ou pergunta o que fazer com ele.
+function trocar(seguir) {
+  if (!mudou()) return seguir();
+  const d = atual();
+  if (d.obra && d.data) return void (salvar() && seguir());
+  avisar("O texto da tela ainda não foi salvo. Preencha a obra e a data para salvar, ou descarte o texto.", [["Descartar o texto e continuar", seguir]]);
+}
+// aceito: o diário existente que a pessoa viu e escolheu substituir.
+function salvar(aceito) {
   const d = completo();
   if (!d) return false;
-  const novos = diarios.filter((x) => x.obra !== d.obra || x.data !== d.data).concat(d);
-  if (!guardar("diarios-de-obra", novos)) { orientar("Este navegador não deixou guardar. Copie o texto ou salve em PDF."); return false; }
-  diarios = novos;
-  mudou = false;
+  const existentes = salvos(), outro = existentes.find((x) => mesmoDia(x, d) && !igual(x, base) && !igual(x, d) && !(aceito && igual(x, aceito)));
+  if (outro) {
+    avisar(`Já existe um diário de ${outro.obra} em ${dataBR(outro.data)}. O que você quer fazer?`, [
+      ["Abrir o que já existe", () => {
+        guardados.push(d);
+        preencher(outro, outro);
+        listar();
+        avisar(`Aberto: ${titulo(outro)}. O texto que você estava escrevendo está guardado logo abaixo.`);
+      }],
+      ["Substituir pelo da tela", () => salvar(outro)],
+    ]);
+    return false;
+  }
+  if (!guardar("diarios-de-obra", existentes.filter((x) => !mesmoDia(x, d)).concat(d))) {
+    avisar("Este navegador não deixou guardar. Copie o texto ou salve em PDF.");
+    return false;
+  }
+  base = d;
+  guardarRascunho();
   listar();
-  orientar(`Salvo: ${titulo(d)}`);
+  avisar(`Salvo: ${titulo(d)}`);
   return true;
 }
-document.querySelector("main").addEventListener("input", () => (mudou = true));
-$("salvar").onclick = salvar;
+document.querySelector("main").addEventListener("input", () => {
+  avisar(guardarRascunho() ? "Rascunho guardado neste navegador. Toque em Salvar diário quando terminar." : "Este navegador não deixou guardar o rascunho. Copie o texto antes de fechar a página.");
+});
+$("salvar").onclick = () => salvar();
 $("copiar").onclick = () => { const d = completo(); if (d) copiar(folhaEmTexto(titulo(d), secoes(d)), $("copiar")); };
 $("imprimir").onclick = () => { const d = completo(); if (d) { montarFolha(titulo(d), secoes(d)); print(); } };
-$("novo-diario").onclick = () => {
-  if (mudou && !salvar()) return;
-  const d = atual();
-  preencher({ ...Object.fromEntries(CAMPOS.map((c) => [c, ""])), obra: d.obra, responsavel: d.responsavel, equipe: d.equipe, data: hojeISO(), manha: "Sol", tarde: "Sol" });
-  orientar("Novo diário. Mantive a obra, o responsável e a equipe.");
-};
-$("data").value = hojeISO();
+const emBranco = () => ({ data: hojeISO(), manha: "Sol", tarde: "Sol" });
+$("novo-diario").onclick = () => trocar(() => {
+  const { obra, responsavel, equipe } = atual(), d = { ...emBranco(), obra, responsavel, equipe };
+  preencher(d, d);
+  avisar("Novo diário. Mantive a obra, o responsável e a equipe.");
+});
+const [rascunho] = recuperar("rascunho-diario-de-obra");
+guardados = rascunho?.guardados || [];
+if (rascunho && !igual(rascunho.campos, rascunho.base)) {
+  preencher(rascunho.campos, rascunho.base);
+  avisar("Este é o rascunho que você não tinha salvado.");
+} else preencher(emBranco(), emBranco());
 listar();
 </script>
 </body>

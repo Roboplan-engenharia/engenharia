@@ -49,7 +49,7 @@ function adicionar() {
   return bloco;
 }
 function calcular() {
-  let total = 0, incompletas = 0;
+  let total = 0, incompletas = 0, estranhas = 0;
   const blocos = [...document.querySelectorAll(".item")];
   for (const b of blocos) {
     const campo = (c) => b.querySelector(`[data-c=${c}]`), forma = campo("forma").value;
@@ -59,7 +59,12 @@ function calcular() {
     });
     const v = volumeDaPeca({ forma, ...Object.fromEntries(["a", "b", "c", "quantidade"].map((c) => [c, lerNumero(campo(c).value)])) });
     const medidas = (forma === "bloco" ? ["a", "b", "c", "quantidade"] : ["a", "b", "quantidade"]).every((c) => lerNumero(campo(c).value) > 0);
-    b.querySelector(".saldo").textContent = medidas ? `${numero(v)} m³` : "";
+    // Laje de 12 cm digitada como 12 vira 12 metros. Passou destes limites, provavelmente são centímetros.
+    const suspeita = forma === "bloco" ? ["c", "altura", 7] : ["a", "diâmetro", 3], medida = lerNumero(campo(suspeita[0]).value);
+    const emCm = medidas && medida >= suspeita[2];
+    b.querySelector(".saldo").replaceChildren(...(medidas ? [novo("p", `${numero(v)} m³`)] : []),
+      ...(emCm ? [novo("p", `Confira: ${numero(medida)} metros de ${suspeita[1]}? Se são ${numero(medida)} cm, digite ${numero(medida / 100, 4)}.`, { class: "aviso" })] : []));
+    if (emCm) estranhas++;
     if (medidas) total += v; else incompletas++;
   }
   const perda = $("perda").value.trim() ? lerCampo("perda") : 0, caminhao = lerCampo("caminhao");
@@ -67,7 +72,7 @@ function calcular() {
   if (incompletas) return orientar("Preencha todas as medidas de cada peça, em metros.");
   if (!(perda >= 0 && caminhao > 0)) return orientar("Confira a perda e a capacidade do caminhão.");
   const pedir = total * (1 + perda / 100), viagens = Math.ceil(pedir / caminhao - 1e-9);
-  responder(`${numero(pedir)} m³`, [`Volume das peças: ${numero(total)} m³, mais ${numero(perda)}% de perda.`, `${viagens} ${viagens === 1 ? "caminhão" : "caminhões"} de ${numero(caminhao)} m³.`]);
+  responder(`${numero(pedir)} m³`, [`Volume das peças: ${numero(total)} m³, mais ${numero(perda)}% de perda.`, `${viagens} ${viagens === 1 ? "caminhão" : "caminhões"} de ${numero(caminhao)} m³.`, estranhas ? `Atenção: confira a medida de ${estranhas} peça(s). Pode estar em centímetros.` : ""]);
 }
 $("mais").onclick = () => { adicionar().querySelector("select").focus(); calcular(); };
 adicionar();
