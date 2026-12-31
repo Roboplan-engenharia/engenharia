@@ -55,7 +55,8 @@ ul.linhas .cresce { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   #folha p { margin: 0; white-space: pre-wrap; }
   #folha table { font-size: .72rem; margin: 1rem 0; }
   #folha thead { display: table-header-group; }
-  #folha tr, .assinaturas { break-inside: avoid; }
+  #folha tr, .fecho { break-inside: avoid; }
+  #folha .fecho p { font-size: .85rem; text-align: right; }
   #folha th, #folha td { padding: .3rem .4rem .3rem 0; }
   #folha .n { text-align: right; font-variant-numeric: tabular-nums; }
   #folha table.totais { font-size: .95rem; width: auto; min-width: 55%; margin-left: auto; }
