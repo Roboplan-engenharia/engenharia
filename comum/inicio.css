@@ -1,0 +1,98 @@
+/* Visual da tela principal. A letra serifada fica só em título de cartão e número grande, nunca abaixo de 24 px. */
+@font-face { font-family: Gabarito; src: url(marca/Gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Caslon; src: url(marca/Caslon.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+:root { --verde: #0c4a3e; --laranja: #ff7a1a; --noite: #072b24; --apoio: #3f5a52; --linha: #dde3df; --claro: #e4efe9; --serifa: Caslon, "Times New Roman", serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { background: #e6ece8; color: var(--noite); font: .9375rem/1.35 Gabarito, "Trebuchet MS", sans-serif; padding: 1.25rem 1rem 2rem; overflow-wrap: anywhere; }
+ul { list-style: none; }
+a { color: inherit; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+small { display: block; font-size: .875rem; font-weight: 400; color: var(--apoio); }
+:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+.ic { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.logo { display: block; width: 8.25rem; height: auto; }
+.cartao { background: #fbfcfb; border-radius: 1.375rem; padding: 1.25rem 1.125rem; }
+
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0 .25rem; }
+#abrir-menu { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: 1.375rem; background: #fbfcfb; color: var(--verde); font-size: 1rem; font-weight: 600; }
+#menu { margin-top: .75rem; padding: 1rem .5rem; }
+#menu .logo { display: none; }
+#menu h2 { margin: 1rem .625rem .25rem; font: 400 .875rem/1.35 Gabarito, sans-serif; color: var(--apoio); }
+#menu a { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .25rem .625rem; border-radius: .75rem; font-size: 1rem; font-weight: 500; text-decoration: none; }
+#menu a:hover { background: var(--claro); }
+#menu a.aqui { background: var(--verde); color: #fff; }
+
+main { display: flex; flex-direction: column; gap: .75rem; }
+h1 { order: -5; font-size: .9375rem; font-weight: 400; color: var(--apoio); padding: .75rem .375rem 0; }
+.cartao h2 { font: 400 1.6rem/1.1 var(--serifa); }
+.cab { display: flex; gap: .875rem; }
+.cab > div { min-width: 0; }
+.cab p { color: var(--apoio); margin-top: .2rem; }
+.bola { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--claro); color: var(--verde); display: flex; align-items: center; justify-content: center; flex: none; }
+.ver { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .4rem; font-size: 1rem; font-weight: 600; color: var(--verde); text-underline-offset: 4px; }
+.barra { height: .5rem; border-radius: .25rem; background: var(--linha); overflow: hidden; }
+.barra i { display: block; height: 100%; border-radius: .25rem; background: var(--verde); }
+
+#dia { order: -4; }
+#turnos { display: grid; gap: .875rem; margin-top: 1rem; }
+fieldset { border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+legend { margin-bottom: .5rem; color: var(--apoio); }
+fieldset button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 3.875rem; padding: .25rem; border-radius: .875rem; background: #eef2ef; font-size: .9375rem; font-weight: 500; }
+fieldset button:hover { background: var(--claro); }
+fieldset button[aria-pressed=true] { background: var(--verde); color: #fff; }
+#dia-escolha:not(:empty) { margin-top: .75rem; }
+
+#numeros { order: -2; display: grid; grid-template-columns: 1fr 1fr; gap: 1.125rem 1rem; }
+#numeros p { color: var(--apoio); }
+#numeros strong { display: block; margin: .1rem 0 .3rem; font: 400 2.125rem/1.15 var(--serifa); }
+#numeros .barra { margin-top: .5rem; }
+#dois { display: contents; }
+#prazo { order: -3; }
+.grande { margin-top: .75rem; font-size: 1.125rem; }
+.grande b { font: 400 5.25rem/1 var(--serifa); margin: 0 .15rem; }
+.forte { margin: .375rem 0 .5rem; font-size: 1rem; font-weight: 500; }
+#prazo-barra small { margin-top: .375rem; }
+.botao { display: flex; align-items: center; justify-content: center; min-height: 3rem; margin-top: .875rem; padding: .25rem 1.375rem; border-radius: 1.5rem; background: var(--laranja); color: var(--noite); font-size: 1rem; font-weight: 600; text-decoration: none; }
+#pendencias { order: -1; }
+#pendencias ul { margin-top: .5rem; }
+#pendencias li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .625rem 0; font-size: 1rem; font-weight: 500; }
+#pendencias li span { min-width: 0; }
+#pendencias li b { flex: none; max-width: 45%; font-size: .9375rem; font-weight: 500; text-align: right; }
+#pendencias li.venceu b { font-size: 1rem; font-weight: 700; }
+.cartao li + li { border-top: 1px solid var(--linha); }
+#menu li + li { border: 0; }
+#contratos ul, #passos ul { margin-top: .375rem; }
+#contratos li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .75rem; align-items: center; padding: .75rem 0; font-size: 1rem; font-weight: 500; text-decoration: none; }
+#contratos li .barra { grid-column: 1 / -1; order: 1; }
+#contratos li b { font-weight: 600; text-align: right; }
+#passos li a { display: block; padding: .875rem 0; font-size: 1.0625rem; font-weight: 600; text-decoration-color: var(--verde); text-underline-offset: 4px; }
+#passos li small { display: inline-block; width: 100%; font-size: .9375rem; }
+.nota { padding: 0 .375rem; font-size: .875rem; color: var(--apoio); }
+
+@media (max-width: 59.99rem) {
+  .tem-menu:not(.com-menu) #menu, .com-menu main { display: none; }
+  #numeros > :first-child, #numeros > :nth-child(2):not(:last-child) { grid-column: 1 / -1; }
+}
+@media (min-width: 60rem) {
+  body { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 1.25rem; align-items: start; max-width: 90rem; margin: 0 auto; padding: 1.25rem; }
+  header { display: none; }
+  .cartao { padding: 1.375rem 1.5rem; }
+  #menu { margin: 0; padding: 1.375rem .875rem; min-height: calc(100vh - 2.5rem); }
+  #menu .logo { display: block; margin: .25rem .625rem 1.125rem; }
+  main { gap: 1rem; }
+  h1 { padding-top: .125rem; }
+  .cartao h2 { font-size: 1.6875rem; }
+  .cab { align-items: center; }
+  #turnos { grid-template-columns: 1fr 1fr; gap: 2rem; }
+  #numeros { order: -3; gap: 1.25rem 1.75rem; }
+  #numeros strong { font-size: 2.25rem; }
+  #dois { order: -2; display: flex; gap: 1rem; }
+  #dois > * { flex: 1; min-width: 0; }
+  #dois:not(:has(> :not([hidden]))) { display: none; }
+  .botao { display: inline-flex; }
+  #contratos li a { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 5.5rem; gap: 1.25rem; }
+  #contratos li .barra { grid-column: auto; order: 0; }
+  #contratos li b { grid-column: 3; }
+}
+@media (min-width: 76rem) { #numeros { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); } fieldset button { flex-direction: row; gap: .5rem; min-height: 3rem; } }
