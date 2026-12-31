@@ -43,6 +43,12 @@ def decimal(v):
     return Decimal(str(v or 0))
 
 
+def codigo(coluna, texto):
+    if not re.fullmatch(r"[0-9]+", texto):
+        raise ValueError(f"{coluna} precisa ter o código que veio na planilha" + (f', e não "{texto}"' if texto else ". Está vazio"))
+    return int(texto)
+
+
 def br(n):
     return f"{n:.4f}".rstrip("0").rstrip(".").replace(".", ",")
 
@@ -155,7 +161,7 @@ def ler_planilha(arquivo):
             if not quantidade:
                 continue
             documento, contrato = partes_do_contrato(campo("Contrato"))
-            obra, unidade, item = (int(campo(c)) for c in ("Obra", "Unidade", "Item"))
+            obra, unidade, item = (codigo(c, campo(c)) for c in ("Obra", "Unidade", "Item"))
             m = lote.setdefault((documento, contrato, obra), {"datas": set(), "vencimentos": set(), "itens": {}})
             if campo("Data da medição"):
                 m["datas"].add(ler_data(campo("Data da medição")))
@@ -192,6 +198,8 @@ def conferir(api, lote, hoje):
             problemas.append("O vencimento está antes da data da medição.")
         if m["data"] > hoje:
             avisos.append("A data da medição está no futuro.")
+        elif m["data"] < hoje:
+            avisos.append("A data da medição é anterior a hoje. Dependendo da configuração (parâmetro 249), o Sienge pode recusar.")
         if m["vencimento"] < hoje:
             avisos.append("O vencimento já passou.")
 
@@ -202,7 +210,7 @@ def conferir(api, lote, hoje):
         elif ultima > m["data"].isoformat():
             problemas.append(f"O Sienge não aceita data anterior à da última medição, de {data(ultima)}.")
         if abertas := sorted(a["measurementNumber"] for a in anteriores if not a.get("finalized")):
-            avisos.append(f"Medições ainda não finalizadas: {', '.join(map(str, abertas))}. Dependendo da configuração (parâmetro 791), o Sienge pode recusar uma nova.")
+            avisos.append(f"Medições ainda não finalizadas: {', '.join(map(str, abertas))}. Dependendo da configuração (parâmetro 791), o Sienge pode recusar uma nova. Confira também o saldo: não sabemos se o já medido inclui essas medições.")
 
         unidades = {u: itens_da_unidade(api, chave, u) for u in sorted({u for u, _ in m["itens"]})}
         total = Decimal(0)
@@ -213,11 +221,15 @@ def conferir(api, lote, hoje):
                 continue
             contratado, antes, nome = decimal(item.get("quantity")), ja_medido(item), nome_do_item(item)
             if antes is None:
-                problemas.append(f"{nome}: o Sienge não informou quanto já foi medido, então não dá para conferir o saldo.")
+                avisos.append(f"{nome}: não deu para conferir o saldo, porque o Sienge não informa o já medido em obra com apropriação no nível da obra. Confira o saldo na tela do Sienge.")
+                if agora > contratado:
+                    problemas.append(f"{nome}: a quantidade medida agora é maior que a do contrato inteiro.")
             elif antes + agora > contratado + Decimal("0.0001") * len(item["buildingAppropriations"]):
                 problemas.append(f"{nome}: passa do contrato em {br(antes + agora - contratado)} {item.get('unitOfMeasure') or ''}.".replace(" .", "."))
             # O Sienge arredonda material e mão de obra em separado.
             valor = sum((decimal(item.get(p)) * agora).quantize(Decimal("0.01"), ROUND_HALF_UP) for p in ("materialPrice", "laborPrice"))
+            if not decimal(item.get("materialPrice")) + decimal(item.get("laborPrice")):
+                avisos.append(f"{nome}: está sem preço no Sienge, por isso o valor saiu zerado.")
             total += valor
             linhas.append({"unidade": unidade, "item": codigo, "nome": nome, "un": item.get("unitOfMeasure") or "", "contratado": contratado, "antes": antes, "agora": agora, "valor": valor})
         obra_nome = next((o.get("name") for o in c.get("buildings") or [] if o.get("buildingId") == obra), None) or f"Obra {obra}"
@@ -300,6 +312,8 @@ def main(argv=None):
     c.add_argument("arquivo", type=Path, help="planilha preenchida")
     op, hoje = opcoes.parse_args(argv), dt.date.today()
     try:
+        if op.saida and not op.saida.parent.is_dir():
+            raise Parar(f"A pasta {op.saida.parent} não existe. Escolha outra em --saida.")
         if op.comando == "demo":
             lote = {("CT", "45", 100): {"data": hoje, "vencimento": hoje + dt.timedelta(days=10), "itens": {(1, 2): Decimal("212.5"), (1, 3): Decimal(8)}}}
             folhas = conferir(Demo(), lote, hoje)

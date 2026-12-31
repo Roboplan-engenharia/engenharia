@@ -131,12 +131,45 @@ class Conferencia(Base):
             self.assertIn("não finalizadas: 1", texto)
         self.estado["medicoes"], self.estado["itens"] = [], [ITEM(3, 50, 0, 7)]
         self.assertIn("não existe neste contrato", self.conferir()[1])
-        self.estado["itens"] = [{**ITEM(2, 50, 0, 7), "buildingAppropriations": []}]
-        self.assertIn("não informou quanto já foi medido", self.conferir()[1])
         self.estado["contratos"][1]["status"] = "RESCINDED"
         self.assertIn("rescindido", self.conferir()[1])
         del self.estado["contratos"][1]
         self.assertIn("não existe na obra", self.conferir()[1])
+
+    def test_data_retroativa_vira_aviso(self):
+        ontem = f"{HOJE - dt.timedelta(days=1):%d/%m/%Y}"
+        for dia, avisa in ((ontem, True), (BR, False)):
+            self.preencher({("CT/46", 2): ("1", dia, BR)})
+            codigo, texto, _ = self.conferir()
+            self.assertEqual(codigo, 0)
+            self.assertEqual("parâmetro 249" in texto, avisa)
+
+    def test_sem_ja_medido_avisa_sem_travar(self):
+        self.estado["itens"] = [{**ITEM(2, 50, 0, 7), "buildingAppropriations": []}]
+        for quantidade, espera in (("50", 0), ("50,1", 1)):
+            self.preencher({("CT/46", 2): (quantidade, BR, BR)})
+            codigo, texto, pagina = self.conferir()
+            self.assertEqual(codigo, espera)
+            self.assertIn("Atenção: 01.02 Serviço <2>: não deu para conferir o saldo", texto)
+            self.assertIn("<td>?</td>", pagina)
+
+    def test_item_sem_preco_e_pasta_que_nao_existe(self):
+        self.estado["itens"] = [ITEM(2, 50, 0, 0)]
+        self.preencher({("CT/46", 2): ("1", BR, BR)})
+        self.assertIn("está sem preço no Sienge", self.conferir()[1])
+        codigo, texto = self.rodar("conferir", self.csv, "--saida", self.pasta / "nada" / "c.html")
+        self.assertEqual(codigo, 1)
+        self.assertIn("não existe. Escolha outra", texto)
+
+    def test_codigo_vazio_ou_com_letras(self):
+        self.preencher({("CT/46", 2): ("1", BR, BR)})
+        certo = self.csv.read_text("utf-8-sig")
+        for coluna, trocado in (("Obra", "CT/46;;'=Empreiteira 46;1;2;"), ("Unidade", "CT/46;100;'=Empreiteira 46;Torre;2;"), ("Item", "CT/46;100;'=Empreiteira 46;1;2,0;")):
+            self.csv.write_text(certo.replace("CT/46;100;'=Empreiteira 46;1;2;", trocado), "utf-8-sig")
+            codigo, texto, _ = self.conferir()
+            self.assertEqual(codigo, 1)
+            self.assertIn(f"{coluna} precisa ter o código que veio na planilha", texto)
+            self.assertNotIn("invalid", texto)
 
     def test_planilha_mal_preenchida(self):
         self.preencher({("CT/46", 2): ("1.500", BR, BR), ("CT/46", 3): ("-2", BR, "31/02/2027"), ("CT/001/27", 2): ("5", "", BR)})

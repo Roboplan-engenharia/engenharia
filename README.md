@@ -39,7 +39,7 @@ Veja também os códigos de uso geral no repositório [dia-a-dia](https://github
 
 ## Para quem programa
 
-As contas ficam em `comum/calculos.js`, `comum/medicao.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/medicao.test.js testes/sienge.test.js` `python testes/test_sienge_api.py` e `python testes/test_conferir_medicoes.py`.
+As contas ficam em `comum/calculos.js`, `comum/medicao.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/medicao.test.js testes/sienge.test.js`, `python testes/test_sienge_api.py` e `python testes/test_conferir_medicoes.py`.
 
 ## Licença
 

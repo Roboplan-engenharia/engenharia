@@ -67,8 +67,11 @@ Você preenche uma planilha só com a quantidade medida no mês. O programa busc
 
 - a quantidade passa do contrato;
 - já existe uma medição com a mesma data, ou uma mais nova;
+- a data é anterior a hoje, o que o Sienge [pode recusar](https://ajuda.sienge.com.br/support/solutions/articles/153000199318) conforme o parâmetro 249;
 - o contrato está encerrado, sem autorização ou com cadastro incompleto;
 - há medições anteriores ainda não finalizadas.
+
+Em obra com apropriação no nível da obra, o Sienge não informa ao programa quanto já foi medido. Nesse caso, o saldo não é conferido: aparece um aviso, e você confere na tela do Sienge.
 
 Ele não grava nada. Depois de conferir, lance as medições pela tela do Sienge.
 
