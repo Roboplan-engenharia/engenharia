@@ -38,6 +38,7 @@ test("avisa o que está errado ou faltando", () => {
   assert.match(m.calcularMedicao(com({ descontos: "-5" })).problema, /descontos/);
   assert.match(m.calcularMedicao(com({ retencao: "101" })).problema, /retenção/);
   assert.match(m.calcularMedicao(com({ itens: [item("Piso", "10", "", "2,", "1")] })).problema, /medido agora de Piso/);
+  assert.match(m.calcularMedicao(com({ itens: [item("Piso", "10", "5,", "", "1")] })).problema, /já medido antes de Piso/);
   assert.match(m.calcularMedicao(com({ itens: [] })).problema, /primeiro/);
   assert.match(m.calcularMedicao(com({ itens: [item("", "x", "", "", "1")] })).problema, /serviço 1/);
   assert.strictEqual(m.faltaParaFolha(exemplo()), "");

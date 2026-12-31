@@ -35,8 +35,11 @@
     });
     if (!itens.length) return { problema: "Preencha o primeiro serviço." };
     const ruim = itens.findIndex((i) => !(i.contratado > 0 && i.anterior >= 0 && i.atual >= 0 && i.preco >= 0));
-    if (ruim >= 0 && itens[ruim].contratado > 0 && itens[ruim].anterior >= 0 && itens[ruim].preco >= 0) return { problema: `Confira o medido agora de ${itens[ruim].servico || `serviço ${linhas[ruim] + 1}`}. Use só números, como 120,5.` };
-    if (ruim >= 0) return { problema: `Complete a quantidade do contrato e o preço de ${itens[ruim].servico || `serviço ${linhas[ruim] + 1}`}. Use só números, como 120,5.` };
+    if (ruim >= 0) {
+      const i = itens[ruim], nome = i.servico || `serviço ${linhas[ruim] + 1}`;
+      const campo = !(i.contratado > 0 && i.preco >= 0) ? "" : !(i.anterior >= 0) ? "já medido antes" : "medido agora";
+      return { problema: (campo ? `Confira o ${campo} de ${nome}.` : `Complete a quantidade do contrato e o preço de ${nome}.`) + " Use só números, como 120,5." };
+    }
     const retencao = opcional(m.retencao), descontos = opcional(m.descontos);
     if (!(retencao >= 0 && retencao <= 100)) return { problema: "A retenção precisa ficar entre 0 e 100%." };
     if (!(descontos >= 0)) return { problema: "Confira os outros descontos: use só números, como 350,00." };

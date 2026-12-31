@@ -1,7 +1,7 @@
-/* Visual da página de medição, aprovado por Bismark em 31/12/2026. Vem depois do estilo.css. */
+/* Visual da página de medição. Vem depois do estilo.css. */
 .nova { --linha: #dde3df; --apoio: #3f5a52; --claro: #e4efe9; background: #fff; font-size: 1rem; line-height: 1.4; }
-.nova header { background: none; color: inherit; max-width: 71rem; margin: 0 auto; padding: 1.5rem 1.5rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.nova .marca { width: 7.4rem; margin: 0; }
+.nova header { background: none; color: inherit; max-width: 71rem; margin: 0 auto; padding: .9rem 1.5rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.nova .marca { width: 7.4rem; margin: 0; padding: .7rem 0; }
 .nova header nav { display: flex; gap: 0 1.5rem; }
 .nova header :focus-visible { outline-color: var(--verde); }
 .nova main { max-width: 71rem; padding: 0 1.5rem 0; }
@@ -54,6 +54,7 @@
 .quanto:has(input:placeholder-shown) { border-color: #556b62; }
 .quanto:focus-within { outline: 3px solid var(--verde); outline-offset: 2px; }
 .quanto input { min-width: 0; flex: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; outline: 0; text-align: right; font: 600 1.375rem/1.4 var(--titulo); color: var(--noite); }
+.quanto input.longo { font-size: 1rem; }
 .quanto input::placeholder { color: #556b62; opacity: 1; font-weight: 400; }
 .quanto span { max-width: 3.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra { grid-column: 1 / -1; display: flex; gap: 2px; height: .75rem; margin: .75rem 0 .5rem; background: #e9edea; border-radius: 3px; overflow: hidden; }
@@ -69,6 +70,9 @@
 .pagar strong.texto { font: 600 1rem/1.3 Atkinson, sans-serif; }
 .rodape .parcelas, .rodape .leve, .rodape .so-largo { display: none; }
 .rodape :focus-visible { outline-color: #fff; }
+
+/* Letra bem grande ou celular deitado: a barra não pode cobrir os campos. */
+@media (max-height: 30rem) { .rodape { position: static; } }
 
 /* Conferência */
 .nova #conferir-total { font-size: clamp(2.1rem, 13vw, 3.125rem); margin-top: 1.25rem; }

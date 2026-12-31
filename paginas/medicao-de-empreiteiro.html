@@ -15,12 +15,14 @@
 <nav><button id="copia-topo" class="link">Baixar cópia</button><a class="link" href="../index.html">Todas as ferramentas</a></nav>
 </header>
 <main>
+<div id="sem-guardar" class="lembrete" role="alert" hidden><p><b>Este navegador não está deixando guardar.</b> Para não perder o que lançou, baixe a cópia antes de sair da página.</p><button id="copia-urgente" class="link">Baixar cópia</button></div>
 <section id="ver-contratos" class="estreita" hidden>
 <h1 tabindex="-1">Contratos</h1>
 <p id="sem-contrato" class="sub">Cadastre o contrato do empreiteiro uma vez. Depois, todo mês, é só digitar quanto foi feito.</p>
-<ul id="contratos" class="contratos"></ul>
+<ul id="lista-contratos" class="contratos"></ul>
 <button id="novo" class="leve">Novo contrato</button>
 <p class="nota">Fica guardado só neste aparelho. <b>Baixe uma cópia a cada medição.</b> O navegador pode apagar o que está guardado: o Safari (iPhone, iPad e Mac) pode fazer isso depois de 7 dias de uso sem você mexer nesta página.</p>
+<p class="nota">Testado no Chrome. Falta testar em iPhone e em celulares Android reais: neles, confira o PDF antes de assinar.</p>
 <div class="links"><button id="copia" class="link">Baixar cópia</button><button id="abrir-copia" class="link">Abrir uma cópia</button></div>
 <input id="arquivo" type="file" accept=".json,application/json" hidden aria-label="Arquivo da cópia">
 </section>
@@ -68,7 +70,7 @@
 <div class="rodape">
 <dl id="parcelas" class="conta parcelas"></dl>
 <div class="pagar" role="status"><span id="pagar-rotulo">A pagar</span> <strong id="pagar"></strong></div>
-<div class="acoes"><button id="pdf-medir" class="leve">Gerar PDF</button><button id="conferir">Conferir<span class="so-largo"> e fechar</span></button></div>
+<div class="acoes"><button id="pdf-medir" class="leve">Gerar PDF</button><button id="botao-conferir">Conferir<span class="so-largo"> e fechar</span></button></div>
 </div>
 </section>
 
@@ -117,14 +119,25 @@ function avisar(texto, escolhas = [["Entendi", () => {}]]) {
 // Pede um segundo toque para não apagar sem querer.
 function comConfirmacao(b, pergunta, acao, precisa = () => true) {
   const nome = b.textContent, rotulo = b.getAttribute("aria-label");
-  const voltar = () => { b.textContent = nome; if (rotulo) b.setAttribute("aria-label", rotulo); };
+  let armado = 0, espera;
+  const voltar = () => { clearTimeout(espera); armado = 0; b.textContent = nome; if (rotulo) b.setAttribute("aria-label", rotulo); };
   b.onclick = () => {
-    if (b.textContent !== nome || !precisa()) { voltar(); return acao(); }
+    if (!precisa()) return acao();
+    if (armado) {
+      if (Date.now() - armado < 500) return; // toque duplo sem querer não confirma
+      voltar();
+      return acao();
+    }
+    armado = Date.now();
     b.textContent = pergunta;
     b.removeAttribute("aria-label");
-    setTimeout(voltar, 5000);
+    espera = setTimeout(voltar, 5000);
   };
+  return voltar;
 }
+
+// Ao mudar de tela ou de contrato, o botão de apagar volta a pedir os dois toques.
+const desarmarApagar = comConfirmacao($("apagar"), "Apagar com o histórico?", () => apagar());
 
 // Cada tela tem seu endereço, para o botão de voltar do celular funcionar.
 const telaAtual = () => TELAS.find((t) => "#" + t === location.hash) || "contratos";
@@ -161,9 +174,10 @@ function salvar() {
   if (la ? Medicao.mesmoConteudo(la, contrato) : Medicao.vazio(contrato)) return true;
   const pronto = { ...contrato, rev: contrato.rev + 1 };
   if (!guardar(CHAVE, la ? todos.map((c) => (c.id === contrato.id ? pronto : c)) : [pronto, ...todos])) {
-    avisar("Este navegador não está deixando guardar. Para não perder o que lançou, baixe a cópia antes de sair da página.", [["Baixar cópia", baixarCopia]]);
+    $("sem-guardar").hidden = false;
     return false;
   }
+  $("sem-guardar").hidden = true;
   contrato.rev = pronto.rev;
   guardar("medicao-aberta", [contrato.id]);
   return true;
@@ -180,17 +194,24 @@ function mostrar(c) {
   desenhar();
 }
 function desenhar() {
+  desarmarApagar();
   listar();
   desenharDados();
   desenharServicos();
   calcular();
 }
 
-function listar() {
+// Os guardados e também o da tela, quando o navegador não deixou guardar.
+function todosOsContratos() {
   const todos = guardadosAgora();
+  return Medicao.vazio(contrato) || todos.some((c) => c.id === contrato.id) ? todos : [contrato, ...todos];
+}
+const naoGuardou = () => { if (!$("sem-guardar").hidden) avisar("Não deu para guardar neste navegador, por isso nada mudou. Baixe a cópia antes de continuar.", [["Baixar cópia", baixarCopia], ["Agora não", () => {}]]); };
+function listar() {
+  const todos = todosOsContratos();
   $("sem-contrato").hidden = !!todos.length;
-  $("copia").hidden = !todos.length && Medicao.vazio(contrato);
-  $("contratos").replaceChildren(...todos.map((c) => {
+  $("copia").hidden = !todos.length;
+  $("lista-contratos").replaceChildren(...todos.map((c) => {
     const li = novo("li"), b = novo("button"), nome = novo("span"), feito = Medicao.andamento(c);
     nome.append(novo("strong", c.empreiteiro.trim() || "Sem empreiteiro"), novo("small", `${c.obra.trim() || "Sem obra"}, medição ${c.numero.trim() || "sem número"}`));
     b.append(nome, novo("b", feito === null ? "Completar" : `${feito}% feito`));
@@ -200,7 +221,8 @@ function listar() {
   }));
 }
 function trocar(id) {
-  if (!salvar()) return;
+  if (id === contrato.id) return ir(Medicao.andamento(contrato) !== null ? "medir" : "dados");
+  if (!salvar()) return naoGuardou();
   const c = guardadosAgora().find((x) => x.id === id);
   mostrar(c || Medicao.novoContrato());
   ir(c && Medicao.andamento(c) !== null ? "medir" : "dados");
@@ -262,11 +284,12 @@ function linhaDoServico(item, k) {
   el.append(titulo, contratado, anterior, quanto, barra, falta, valor);
   $("servicos").append(el);
   return () => {
+    campo.classList.toggle("longo", campo.value.length > 7);
     const r = calcularMedicao({ ...contrato, itens: [item], retencao: "", descontos: "" });
     falta.classList.toggle("forte", !!r.problema || r.conta.linhas[0].saldo < 0);
     ja.style.width = agora.style.width = "0";
     if (r.problema) {
-      falta.textContent = lerNumero(item.contratado) > 0 && lerNumero(item.preco) >= 0 ? "Use só números, como 120,5" : "Falta a quantidade ou o preço";
+      falta.textContent = lerNumero(item.contratado) > 0 && lerNumero(item.preco) >= 0 ? "Use só números, como 120,5, no já medido e no medido agora" : "Falta a quantidade ou o preço";
       return void (valor.textContent = "");
     }
     const [i] = r.itens, [l] = r.conta.linhas, antes = Math.min(1, i.anterior / i.contratado);
@@ -308,7 +331,7 @@ function calcular() {
   $("medir-voltar").textContent = quem;
   $("medir-voltar").setAttribute("aria-label", `${quem}, voltar aos contratos`);
   $("medir-titulo").textContent = mes ? `Quanto foi feito em ${mes}?` : "Quanto foi feito no período?";
-  $("medir-sub").textContent = `Medição ${c.numero.trim() || "sem número"}, ${periodoDo(c)}`;
+  $("medir-sub").textContent = `${c.obra.trim() ? `${c.obra.trim()}. ` : ""}Medição ${c.numero.trim() || "sem número"}, ${periodoDo(c)}`;
   $("pagar-rotulo").textContent = r.problema ? "" : "A pagar";
   $("pagar").className = r.problema ? "texto" : "";
   $("pagar").textContent = r.problema || reais(r.conta.liquido);
@@ -331,7 +354,7 @@ function conferencia(m, r, mes) {
   $("fechar").textContent = `Fechar medição ${m.numero.trim()}`;
   $("fechar").disabled = $("imprimir").disabled = $("baixar").disabled = !!r.problema;
   $("conferir-total").textContent = r.problema ? "Ainda falta um dado" : reais(r.conta.liquido);
-  $("conferir-sub").textContent = r.problema || `para ${m.empreiteiro.trim() || "o empreiteiro"}, pelo serviço ${mes ? `de ${mes}` : periodoDo(m)}`;
+  $("conferir-sub").textContent = r.problema || `para ${m.empreiteiro.trim() || "o empreiteiro"}, pelo serviço ${mes ? `de ${mes}` : periodoDo(m)}${m.obra.trim() ? `, obra ${m.obra.trim()}` : ""}`;
   $("conferir-conta").replaceChildren();
   $("lembretes").replaceChildren();
   if (r.problema) return;
@@ -403,7 +426,7 @@ function planilha(m) {
 function aplicar(nova, texto) {
   const antes = contrato;
   contrato = nova;
-  if (!salvar()) return void (contrato = antes);
+  if (!salvar()) { contrato = antes; return naoGuardou(); }
   mostrar(contrato);
   ir("medir");
   avisar(texto, [["Baixar cópia", baixarCopia], ["Agora não", () => {}]]);
@@ -445,7 +468,7 @@ $("arquivo").onchange = async () => {
   const copia = arquivo.size < 5e6 ? Medicao.lerCopia(await arquivo.text()) : null;
   $("arquivo").value = "";
   if (!copia) return avisar("Este arquivo não é uma cópia de contrato desta página.");
-  if (salvar()) abrirCopia(copia, []);
+  if (salvar()) abrirCopia(copia, []); else naoGuardou();
 };
 // Pergunta um a um os contratos que estão diferentes aqui. Só grava depois da última resposta.
 function abrirCopia(faltam, usar) {
@@ -474,13 +497,13 @@ for (const c of CABECALHO) $(c).oninput = () => { contrato[c] = $(c).value; mudo
 $("mais").onclick = novoServico;
 $("mais-um").onclick = () => { ir("dados"); novoServico(); };
 $("novo").onclick = () => trocar(null);
-$("copia").onclick = $("copia-topo").onclick = baixarCopia;
+$("copia").onclick = $("copia-topo").onclick = $("copia-urgente").onclick = baixarCopia;
 $("abrir-copia").onclick = () => $("arquivo").click();
 $("ir-medir").onclick = () => {
   const { problema } = calcularMedicao({ ...contrato, itens: contrato.itens.map((i) => ({ ...i, atual: "" })), descontos: "" });
   if (problema) avisar(problema); else ir("medir");
 };
-$("conferir").onclick = () => {
+$("botao-conferir").onclick = () => {
   const { problema } = calcularMedicao(contrato);
   if (problema) pedirDados(problema); else ir("conferir");
 };
@@ -488,7 +511,7 @@ $("descontar").onclick = () => { ir("dados"); $("retencao").focus(); };
 $("imprimir").onclick = $("pdf-medir").onclick = () => imprimir(contrato);
 $("baixar").onclick = () => { if (!emConflito()) baixarCSV(`${nomeArquivo(contrato, contrato)}.csv`, planilha(contrato)); };
 $("fechar").onclick = fechar;
-comConfirmacao($("apagar"), "Apagar com o histórico?", apagar);
+
 // Avisa na hora quando outra aba muda ou apaga este contrato.
 addEventListener("storage", (e) => { if (e.key === CHAVE && !emConflito()) listar(); });
 const [ultimo] = recuperar("medicao-aberta");
