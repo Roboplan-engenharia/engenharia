@@ -59,4 +59,32 @@ O computador precisa estar ligado e com a sua sessão aberta nesse horário.
 - As contas mostram o saldo da parcela, sem correção. Previsões lançadas no contas a pagar também entram. A coluna Documento mostra o tipo.
 - Pedidos, medições e solicitações com mais de 180 dias, ou com cadastro incompleto, ficam de fora. Mude em `periodo`, no `config.ini`.
 
+# Conferir as medições antes de lançar
+
+**Em teste: confira com o Sienge.** Também ainda não foi validado com um acesso real.
+
+Você preenche uma planilha só com a quantidade medida no mês. O programa busca cada contrato no Sienge e mostra quanto já foi medido, quanto vai faltar e o valor de cada medição. Ele avisa quando:
+
+- a quantidade passa do contrato;
+- já existe uma medição com a mesma data, ou uma mais nova;
+- o contrato está encerrado, sem autorização ou com cadastro incompleto;
+- há medições anteriores ainda não finalizadas.
+
+Ele não grava nada. Depois de conferir, lance as medições pela tela do Sienge.
+
+Para ver um exemplo com dados inventados: `python conferir_medicoes.py demo`
+
+Para usar com o seu Sienge, prepare o usuário de API e o `config.ini` como no resumo do dia, e peça ao administrador para liberar também:
+
+| Recurso | O que liberar |
+| --- | --- |
+| Contratos de Suprimentos | `GET /supply-contracts/all`, `GET /supply-contracts/buildings` e `GET /supply-contracts/items` |
+| Medições de Contratos de Suprimentos | `GET /supply-contracts/measurements/all` |
+
+1. Rode `python conferir_medicoes.py planilha --obra 100`, com o código da obra. Para escolher contratos, acrescente `--contrato CT/45`.
+2. Abra a planilha no Excel. Preencha **Medido agora** nos itens medidos e, em uma linha de cada contrato, **Data da medição** e **Vencimento**. Use vírgula para decimal e salve como CSV.
+3. Rode `python conferir_medicoes.py conferir medicoes-obra-100-2027-01-31.csv`, com o nome da sua planilha. A conferência abre no navegador.
+
+A planilha gasta pelo menos 2 consultas por contrato, e a conferência também. O valor não inclui impostos, retenções e descontos. A planilha e a conferência têm dados da sua empresa: não envie para ninguém de fora.
+
 Programa independente, sem vínculo com o Sienge. Foi feito com a [documentação pública das APIs](https://api.sienge.com.br/v1/docs/).

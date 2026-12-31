@@ -29,6 +29,7 @@ Exporte o relatório do Sienge em Excel ou CSV e abra na página. Não precisa d
 | [Ver as contas a pagar da semana](paginas/sienge-contas-a-pagar.html) | Total por dia, credor e obra, com o que já venceu. |
 | [Ver o que mudou entre dois relatórios](paginas/sienge-comparar-relatorios.html) | O que entrou, o que saiu e o que mudou de valor ou data. |
 | [Receber um resumo do Sienge todo dia](sienge-api/LEIA-ME.md) | Programa em Python que usa a API do Sienge, só para consulta. |
+| [Conferir as medições antes de lançar](sienge-api/LEIA-ME.md#conferir-as-medições-antes-de-lançar) | Compara a sua planilha com o saldo de cada contrato no Sienge. Não grava nada. |
 
 A pasta `exemplos-sienge` tem relatórios inventados para testar. Projeto independente, sem vínculo com o Sienge.
 
@@ -38,7 +39,7 @@ Veja também os códigos de uso geral no repositório [dia-a-dia](https://github
 
 ## Para quem programa
 
-As contas ficam em `comum/calculos.js`, `comum/medicao.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/medicao.test.js testes/sienge.test.js` e `python testes/test_sienge_api.py`.
+As contas ficam em `comum/calculos.js`, `comum/medicao.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/medicao.test.js testes/sienge.test.js` `python testes/test_sienge_api.py` e `python testes/test_conferir_medicoes.py`.
 
 ## Licença
 

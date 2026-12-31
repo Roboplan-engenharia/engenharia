@@ -3,3 +3,5 @@ __pycache__/
 sienge-api/config.ini
 sienge-api/nomes-guardados.json
 sienge-api/resumo-*.html
+sienge-api/conferencia-*.html
+medicoes-obra-*.csv
