@@ -35,6 +35,7 @@
     });
     if (!itens.length) return { problema: "Preencha o primeiro serviço." };
     const ruim = itens.findIndex((i) => !(i.contratado > 0 && i.anterior >= 0 && i.atual >= 0 && i.preco >= 0));
+    if (ruim >= 0 && itens[ruim].contratado > 0 && itens[ruim].anterior >= 0 && itens[ruim].preco >= 0) return { problema: `Confira o medido agora de ${itens[ruim].servico || `serviço ${linhas[ruim] + 1}`}. Use só números, como 120,5.` };
     if (ruim >= 0) return { problema: `Complete a quantidade do contrato e o preço de ${itens[ruim].servico || `serviço ${linhas[ruim] + 1}`}. Use só números, como 120,5.` };
     const retencao = opcional(m.retencao), descontos = opcional(m.descontos);
     if (!(retencao >= 0 && retencao <= 100)) return { problema: "A retenção precisa ficar entre 0 e 100%." };
@@ -53,30 +54,51 @@
     return m.fim < m.inicio ? "O fim do período está antes do início." : "";
   }
 
+  // Quanto do contrato já foi feito, em % do valor, com a medição atual. Null se faltar algum dado.
+  // O que passou do contrato num serviço não compensa o que falta em outro. Só chega a 100 quando tudo terminou.
+  function andamento(m) {
+    const { itens } = calcularMedicao({ ...m, retencao: "", descontos: "" });
+    const total = itens?.reduce((s, i) => s + i.contratado * i.preco, 0);
+    if (!total) return null;
+    const feito = itens.reduce((s, i) => s + Math.min(i.contratado, i.anterior + i.atual) * i.preco, 0);
+    return Math.min(Math.round((feito / total) * 100), itens.every((i) => i.contratado - i.anterior - i.atual < 1e-9) ? 100 : 99);
+  }
+
+  // Quem fecha o mês inteiro mede o mês seguinte inteiro. Em outros períodos, a pessoa informa o fim.
+  function fimSeguinte(inicio, fim) {
+    const virouMes = (d) => somarDias(d, 1).endsWith("-01");
+    if (!inicio.endsWith("-01") || !fim || !virouMes(fim) || inicio.slice(0, 7) !== fim.slice(0, 7)) return "";
+    let d = somarDias(fim, 28);
+    while (!virouMes(d)) d = somarDias(d, 1);
+    return d;
+  }
+
   // Guarda a medição atual e prepara a seguinte: o medido agora entra no já medido antes.
   function fecharMedicao(c) {
     const itens = c.itens.filter((i) => !itemVazio(i));
     return { ...c, fechadas: [...c.fechadas, folhaDe({ ...c, itens })],
       numero: /^\d{1,9}$/.test(c.numero.trim()) ? String(Number(c.numero) + 1) : "",
-      inicio: c.fim ? somarDias(c.fim, 1) : "", fim: "", descontos: "", motivo: "",
+      inicio: c.fim ? somarDias(c.fim, 1) : "", fim: fimSeguinte(c.inicio, c.fim), descontos: "", motivo: "",
       itens: itens.map((i) => ({ ...i, anterior: somarTextos(i.anterior, i.atual), atual: "" })) };
   }
   const reabrirUltima = (c) => ({ ...c, ...folhaDe(c.fechadas.at(-1)), fechadas: c.fechadas.slice(0, -1) });
 
-  // Lê o arquivo de cópia. Aceita só o formato desta página e devolve null no resto.
-  const emCopia = (c) => JSON.stringify({ tipo: "roboplan-medicao", versao: 1, contrato: c }, null, 1);
+  // A cópia leva todos os contratos. A leitura aceita também a cópia antiga, de um contrato só, e devolve null se algo estiver fora do padrão.
+  const emCopia = (contratos) => JSON.stringify({ tipo: "roboplan-medicao", versao: 2, contratos }, null, 1);
   function lerCopia(texto) {
     try {
-      const { tipo, versao, contrato: c } = JSON.parse(texto);
-      const boa = (m) => m && typeof m === "object" && Array.isArray(m.itens);
-      if (tipo !== "roboplan-medicao" || versao !== 1 || !boa(c) || !/^[a-z0-9]{6,40}$/.test(c.id) || !Array.isArray(c.fechadas) || !c.fechadas.every(boa)) return null;
+      const { tipo, versao, contrato, contratos } = JSON.parse(texto);
+      const lista = versao === 1 ? [contrato] : versao === 2 ? contratos : null;
+      const boa = (m) => m && typeof m === "object" && Array.isArray(m.itens) && m.itens.every((i) => i && typeof i === "object");
+      const bom = (c) => boa(c) && /^[a-z0-9]{6,40}$/.test(c.id) && Array.isArray(c.fechadas) && c.fechadas.every(boa);
+      if (tipo !== "roboplan-medicao" || !Array.isArray(lista) || !lista.length || !lista.every(bom) || new Set(lista.map((c) => c.id)).size !== lista.length) return null;
       const data = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t)) ? t : "");
       const limpa = (m) => { const f = folhaDe(m); return { ...f, inicio: data(f.inicio), fim: data(f.fim) }; };
-      return { id: c.id, rev: 0, ...limpa(c), fechadas: c.fechadas.map(limpa) };
+      return lista.map((c) => ({ id: c.id, rev: 0, ...limpa(c), fechadas: c.fechadas.map(limpa) }));
     } catch { return null; }
   }
   const mesmoConteudo = (a, b) => JSON.stringify([folhaDe(a), a.fechadas.map(folhaDe)]) === JSON.stringify([folhaDe(b), b.fechadas.map(folhaDe)]);
 
-  const api = { CABECALHO, DO_ITEM, itemVazio, folhaDe, novoContrato, vazio, somarTextos, calcularMedicao, faltaParaFolha, fecharMedicao, reabrirUltima, emCopia, lerCopia, mesmoConteudo };
+  const api = { CABECALHO, DO_ITEM, itemVazio, folhaDe, novoContrato, vazio, somarTextos, calcularMedicao, andamento, faltaParaFolha, fecharMedicao, reabrirUltima, emCopia, lerCopia, mesmoConteudo };
   if (typeof module !== "undefined") module.exports = api; else raiz.Medicao = api;
 })(globalThis);

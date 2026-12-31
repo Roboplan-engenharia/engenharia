@@ -1,0 +1,118 @@
+/* Visual da página de medição, aprovado por Bismark em 31/12/2026. Vem depois do estilo.css. */
+.nova { --linha: #dde3df; --apoio: #3f5a52; --claro: #e4efe9; background: #fff; font-size: 1rem; line-height: 1.4; }
+.nova header { background: none; color: inherit; max-width: 71rem; margin: 0 auto; padding: 1.5rem 1.5rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.nova .marca { width: 7.4rem; margin: 0; }
+.nova header nav { display: flex; gap: 0 1.5rem; }
+.nova header :focus-visible { outline-color: var(--verde); }
+.nova main { max-width: 71rem; padding: 0 1.5rem 0; }
+.nova h1 { font-size: 2.125rem; line-height: 1.08; letter-spacing: -.01em; margin: 0; overflow-wrap: anywhere; }
+.nova h1:focus { outline: none; }
+.nova h2 { margin: 2rem 0 .75rem; }
+.sub { margin: .5rem 0 0; color: var(--apoio); overflow-wrap: anywhere; }
+.nova .nota { font-size: .95rem; color: var(--apoio); }
+.link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--verde); font: 600 1.0625rem/1.4 var(--titulo); text-decoration: underline; text-underline-offset: 4px; }
+.nova button.leve { background: var(--claro); border-color: var(--claro); color: var(--verde); }
+.nova button.leve:disabled { background: var(--concreto); color: #4c5f58; }
+.nova button.tirar { padding-inline: 0; font-weight: 600; }
+.nova button.principal, .nova .acoes button { min-height: 3.375rem; font-size: 1.125rem; }
+.voltar { display: flex; justify-content: space-between; gap: 1rem; margin: 1.25rem 0 .75rem; }
+.voltar a:first-child { text-decoration: none; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.voltar a:first-child::before { content: ""; flex: none; width: .55rem; height: .55rem; margin-left: .2rem; border: solid var(--verde); border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
+.voltar a + a { flex: none; }
+
+/* Contratos */
+#ver-contratos h1 { margin: 2.5rem 0 .75rem; }
+.contratos { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.contratos li + li { border-top: 1px solid var(--linha); }
+.contratos button { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; padding: 1.1rem 0; border: 0; border-radius: 0; background: none; text-align: left; font-weight: 400; line-height: 1.4; }
+.contratos button > span { min-width: 0; overflow-wrap: anywhere; }
+.contratos strong { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+.contratos small { font: 1rem/1.4 Atkinson, sans-serif; color: var(--apoio); }
+.contratos b { flex: none; font-size: 1.0625rem; font-weight: 600; color: var(--verde); }
+.nova input { font-family: var(--titulo); }
+.estreita { max-width: 40rem; padding-bottom: 3rem; }
+.estreita .principal, #novo { width: 100%; }
+#novo { min-height: 3.375rem; font-size: 1.125rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+
+/* Dados do contrato */
+#ver-dados .campos { margin: 1rem 0; }
+.nova .item { border: 0; border-bottom: 1px solid var(--linha); padding: 0 0 .5rem; margin-bottom: 1.25rem; }
+.nova .item .campos { margin-bottom: .25rem; }
+
+/* Medição do mês */
+.legenda { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin: 1rem 0 0; font: .95rem/1.3 var(--titulo); color: var(--apoio); }
+.legenda span { display: flex; align-items: center; gap: .45rem; }
+.legenda i { width: 1.1rem; height: .75rem; border-radius: 3px; background: #e9edea; }
+.legenda .ja, .barra .ja { background: var(--nevoa); }
+.legenda .agora, .barra .agora { background: var(--verde); }
+.titulos { display: none; }
+.servico { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--linha); font-family: var(--titulo); }
+.servico .nome { font-size: 1.25rem; font-weight: 600; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+.servico .nome small, .servico .so-largo { display: none; }
+.quanto { display: flex; align-items: center; gap: .3rem; width: 8.5rem; height: 3.25rem; padding: 0 .7rem; border: 2px solid var(--verde); border-radius: 8px; cursor: text; font-weight: 400; color: var(--apoio); }
+.quanto:has(input:placeholder-shown) { border-color: #556b62; }
+.quanto:focus-within { outline: 3px solid var(--verde); outline-offset: 2px; }
+.quanto input { min-width: 0; flex: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; outline: 0; text-align: right; font: 600 1.375rem/1.4 var(--titulo); color: var(--noite); }
+.quanto input::placeholder { color: #556b62; opacity: 1; font-weight: 400; }
+.quanto span { max-width: 3.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra { grid-column: 1 / -1; display: flex; gap: 2px; height: .75rem; margin: .75rem 0 .5rem; background: #e9edea; border-radius: 3px; overflow: hidden; }
+.barra i { flex: none; border-radius: 3px; }
+.falta { color: var(--apoio); }
+.falta.forte { color: var(--noite); font-weight: 600; }
+.servico .valor { font-weight: 600; text-align: right; }
+.lado { padding-bottom: 1rem; }
+#ver-medir { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.rodape { position: sticky; bottom: 0; margin: auto -1.5rem 0; padding: 1.1rem 1.5rem max(1.1rem, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: var(--verde); color: #fff; }
+.pagar { min-width: 0; }
+.pagar strong { display: block; font: 700 clamp(1.25rem, 7vw, 1.75rem)/1.15 var(--titulo); overflow-wrap: anywhere; }
+.pagar strong.texto { font: 600 1rem/1.3 Atkinson, sans-serif; }
+.rodape .parcelas, .rodape .leve, .rodape .so-largo { display: none; }
+.rodape :focus-visible { outline-color: #fff; }
+
+/* Conferência */
+.nova #conferir-total { font-size: clamp(2.1rem, 13vw, 3.125rem); margin-top: 1.25rem; }
+.conta { margin: 1.5rem 0 0; font: 1.125rem/1.4 var(--titulo); }
+.conta div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .65rem 0; }
+.conta dt { min-width: 0; overflow-wrap: anywhere; }
+.conta dd { margin: 0; flex: none; font-weight: 600; }
+.conta small { display: block; font-size: .95rem; color: var(--apoio); }
+.conta .soma { border-top: 2px solid var(--noite); margin-top: .5rem; padding-top: .9rem; font-weight: 600; }
+.lembrete { margin: 1rem 0 0; padding: .9rem 1rem; background: var(--papel); border-radius: 8px; overflow-wrap: anywhere; }
+.lembrete p { margin: 0; }
+.acoes { display: grid; gap: .75rem; margin: 1.5rem 0 .5rem; }
+
+.nova #recado:not(:empty) { position: fixed; z-index: 1; inset: auto .75rem .75rem; max-width: 40rem; margin: 0 auto; background: #fff; }
+
+@media (min-width: 64rem) {
+  .nova .marca { width: 8.5rem; }
+  .nova main, .nova header { padding-inline: 1.5rem; }
+  .nova h1 { font-size: 2.875rem; }
+  #ver-medir { display: grid; min-height: 0; padding-bottom: 3rem; grid-template-columns: 1fr 26.25rem; gap: 0 4rem; align-items: start; }
+  #ver-medir > :not(.lado, .rodape) { grid-column: 1 / -1; }
+  .titulos, .servico { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.1fr) minmax(0, .9fr) 9.5rem minmax(0, 1.4fr) minmax(7rem, 1fr); gap: 0 1.25rem; }
+  .titulos { margin-top: 1.6rem; padding-bottom: .6rem; border-bottom: 2px solid var(--noite); font-family: var(--titulo); color: var(--apoio); }
+  .titulos :last-child { text-align: right; }
+  .servico { font-size: 1.125rem; padding: .9rem 0; }
+  .servico > * { grid-row: 1 / 3; }
+  .servico .nome small { display: block; font-size: .95rem; font-weight: 400; color: var(--apoio); }
+  .servico .so-largo { display: block; overflow-wrap: anywhere; }
+  .quanto { width: 100%; height: 3rem; }
+  .servico .barra { grid-area: 1 / 5; margin: 0 0 .35rem; align-self: end; }
+  .servico .falta { grid-area: 2 / 5; font-size: .95rem; align-self: start; }
+  .rodape { position: static; display: block; margin: 1rem 0 0; padding: 0; background: none; color: inherit; }
+  .rodape :focus-visible { outline-color: var(--verde); }
+  .rodape .parcelas { display: block; margin: 0; }
+  .rodape .parcelas div { padding: .3rem 0; }
+  .rodape .parcelas .soma { border: 0; margin: 0; font-weight: 400; }
+  .voltar { margin: .75rem 0 .25rem; }
+  .pagar { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-top: 2px solid var(--noite); margin-top: .5rem; padding-top: .75rem; font: 1.5rem/1.4 var(--titulo); }
+  .pagar strong { font-size: 1.875rem; text-align: right; }
+  .rodape .acoes { grid-template-columns: 1fr 1fr; margin: .9rem 0 0; }
+  .rodape .leve { display: block; }
+  .rodape .so-largo { display: inline; }
+}
+@media (max-width: 63.99rem) { #copia-topo { display: none; } .rodape .acoes { margin: 0; flex: none; } body:not([data-tela=contratos]) header { display: none; } .nova #ver-contratos h1 { margin-top: 2rem; } }
+@media print { .nova { font-size: 1.0625rem; line-height: 1.5; } .nova #folha h1 { letter-spacing: 0; margin: .75rem 0 .25rem; line-height: 1.1; } }
+/* Para o campo em uso não ficar atrás da barra de total. */
+html:has(.nova) { scroll-padding-bottom: 7rem; }

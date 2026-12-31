@@ -5,63 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fazer a medição do empreiteiro</title>
 <link rel="icon" href="../comum/marca/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0c4a3e">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="../comum/estilo.css?v=4">
+<link rel="stylesheet" href="../comum/medicao.css?v=1">
 </head>
-<body>
+<body class="nova" data-tela="contratos">
 <header>
-<a class="marca" href="../index.html"><img src="../comum/marca/roboplan-branco.svg" alt="Roboplan, página inicial" width="591" height="115"></a>
-<a href="../index.html">Ver todos os códigos</a>
-<h1>Fazer a medição do empreiteiro</h1>
-<p>Lance as quantidades do período, gere a folha para assinar e continue no mês seguinte sem digitar tudo de novo.</p>
+<a class="marca" href="../index.html"><img src="../comum/marca/roboplan.svg" alt="Roboplan, todas as ferramentas" width="591" height="115"></a>
+<nav><button id="copia-topo" class="link">Baixar cópia</button><a class="link" href="../index.html">Todas as ferramentas</a></nav>
 </header>
 <main>
+<section id="ver-contratos" class="estreita" hidden>
+<h1 tabindex="-1">Contratos</h1>
+<p id="sem-contrato" class="sub">Cadastre o contrato do empreiteiro uma vez. Depois, todo mês, é só digitar quanto foi feito.</p>
+<ul id="contratos" class="contratos"></ul>
+<button id="novo" class="leve">Novo contrato</button>
+<p class="nota">Fica guardado só neste aparelho. <b>Baixe uma cópia a cada medição.</b> O navegador pode apagar o que está guardado: o Safari (iPhone, iPad e Mac) pode fazer isso depois de 7 dias de uso sem você mexer nesta página.</p>
+<div class="links"><button id="copia" class="link">Baixar cópia</button><button id="abrir-copia" class="link">Abrir uma cópia</button></div>
+<input id="arquivo" type="file" accept=".json,application/json" hidden aria-label="Arquivo da cópia">
+</section>
+
+<section id="ver-dados" class="estreita" hidden>
+<div class="voltar"><a class="link" href="#contratos">Contratos</a></div>
+<h1 tabindex="-1">Dados do contrato</h1>
 <div class="campos">
-<label>Obra<input id="obra" autocomplete="off"></label>
 <label>Empreiteiro<input id="empreiteiro" autocomplete="off"></label>
+<label>Obra<input id="obra" autocomplete="off"></label>
 </div>
+<h2>Serviços</h2>
+<div id="itens"></div>
+<button id="mais" class="leve">Adicionar serviço</button>
+<h2>Esta medição</h2>
 <div class="campos">
 <label>Medição nº<input id="numero" inputmode="numeric" autocomplete="off"></label>
 <label>Início do período<input id="inicio" type="date"></label>
 <label>Fim do período<input id="fim" type="date"></label>
 </div>
-<h2>Serviços</h2>
-<div id="itens"></div>
-<div class="botoes"><button id="mais" class="leve">Adicionar serviço</button></div>
 <div class="campos">
 <label>Retenção (%)<input id="retencao" inputmode="decimal" autocomplete="off" placeholder="0"></label>
 <label>Outros descontos (R$)<input id="descontos" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
 <label>Motivo dos descontos<input id="motivo" autocomplete="off"></label>
 </div>
-<div id="resposta" role="status"></div>
-<div class="botoes"><button id="imprimir">Gerar PDF para assinar</button><button id="fechar" class="leve">Fechar e começar a próxima</button><button id="baixar" class="leve">Baixar planilha</button></div>
 <p class="nota">A retenção é a do seu contrato. Os impostos não são calculados: se houver, some o valor em Outros descontos.</p>
-<section id="historico" hidden>
-<h2>Medições fechadas deste contrato</h2>
-<ul id="fechadas" class="linhas"></ul>
+<button id="ir-medir" class="principal">Ir para a medição</button>
+<div class="links"><button id="apagar" class="tirar">Apagar contrato</button></div>
 </section>
-<h2>Contratos guardados</h2>
-<ul id="contratos" class="linhas"></ul>
-<div class="botoes"><button id="novo" class="leve">Novo contrato</button><button id="copia" class="leve">Baixar cópia deste contrato</button><button id="abrir-copia" class="leve">Abrir uma cópia</button></div>
-<input id="arquivo" type="file" accept=".json,application/json" hidden aria-label="Arquivo da cópia">
-<p class="nota"><b>Baixe a cópia a cada medição.</b> Os contratos ficam só neste navegador, e ele pode apagá-los: o Safari (iPhone, iPad e Mac) pode fazer isso depois de 7 dias de uso sem você mexer nesta página.</p>
+
+<section id="ver-medir" hidden>
+<div class="voltar"><a id="medir-voltar" class="link" href="#contratos"></a><a id="editar" class="link" href="#dados">Editar</a></div>
+<h1 id="medir-titulo" tabindex="-1"></h1>
+<p id="medir-sub" class="sub"></p>
+<p class="legenda"><span><i class="ja"></i>Já medido</span><span><i class="agora"></i>Medido agora</span><span><i></i>Falta</span></p>
+<div class="titulos" aria-hidden="true"><span>Serviço</span><span>Contrato</span><span>Já medido</span><span>Medido agora</span><span>Andamento</span><span>Valor</span></div>
+<div id="servicos"></div>
+<div class="lado">
+<button id="mais-um" class="link">Adicionar serviço</button>
+<div id="historico" hidden>
+<h2>Medições fechadas</h2>
+<ul id="fechadas" class="linhas"></ul>
+</div>
+</div>
+<div class="rodape">
+<dl id="parcelas" class="conta parcelas"></dl>
+<div class="pagar" role="status"><span id="pagar-rotulo">A pagar</span> <strong id="pagar"></strong></div>
+<div class="acoes"><button id="pdf-medir" class="leve">Gerar PDF</button><button id="conferir">Conferir<span class="so-largo"> e fechar</span></button></div>
+</div>
+</section>
+
+<section id="ver-conferir" class="estreita" hidden>
+<div class="voltar"><a id="conferir-voltar" class="link" href="#medir"></a></div>
+<h1 id="conferir-total" tabindex="-1"></h1>
+<p id="conferir-sub" class="sub"></p>
+<dl id="conferir-conta" class="conta"></dl>
+<button id="descontar" class="link">Mudar retenção ou descontos</button>
+<div id="lembretes"></div>
+<div class="acoes"><button id="fechar"></button><button id="imprimir" class="leve">Gerar PDF para assinar</button></div>
+<button id="baixar" class="link">Baixar planilha</button>
+</section>
 <div id="recado" role="status"></div>
 </main>
 <section id="folha"></section>
 <script src="../comum/calculos.js?v=5"></script>
-<script src="../comum/medicao.js?v=1"></script>
+<script src="../comum/medicao.js?v=2"></script>
 <script src="../comum/tela.js?v=2"></script>
 <script>
-const { CABECALHO, DO_ITEM, itemVazio, folhaDe, calcularMedicao, faltaParaFolha } = Medicao;
-const ROTULOS = { servico: "Serviço", un: "Unidade", contratado: "Qtd. do contrato", anterior: "Já medido antes", atual: "Medido agora", preco: "Preço unitário (R$)" };
-const CHAVE = "medicoes-de-empreiteiro", TITULO = document.title;
+const { CABECALHO, DO_ITEM, itemVazio, calcularMedicao, faltaParaFolha } = Medicao;
+const ROTULOS = { servico: "Serviço", un: "Unidade", contratado: "Qtd. do contrato", preco: "Preço unitário (R$)", anterior: "Já medido antes" };
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const CHAVE = "medicoes-de-empreiteiro", TITULO = document.title, TELAS = ["contratos", "dados", "medir", "conferir"];
 // Sempre lê de novo, porque outra aba pode ter mudado um contrato.
 const guardadosAgora = () => recuperar(CHAVE);
 const nomeDo = (c) => [c.empreiteiro.trim() || "Sem empreiteiro", c.obra.trim() || "sem obra"].join(", ");
 const nomeArquivo = (c, m) => `Medição ${m.numero.trim().padStart(2, "0")} - ${c.empreiteiro.trim() || "empreiteiro"}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").slice(0, 100);
-let contrato = Medicao.novoContrato();
+const dinheiro = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const preco = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 6 });
+const comUn = (v, un) => numero(v, 6) + (un.trim() ? " " + un.trim() : "");
+const juntar = (nomes) => nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}` : nomes[0];
+let contrato = Medicao.novoContrato(), linhas = [];
 
-function avisar(texto, escolhas = []) {
+// Sem escolhas, o recado some com "Entendi". As escolhas precisam de resposta.
+function avisar(texto, escolhas = [["Entendi", () => {}]]) {
   if (!texto) return $("recado").replaceChildren();
   const botoes = novo("div", "", { class: "botoes" });
   for (const [nome, acao] of escolhas) {
@@ -69,53 +112,45 @@ function avisar(texto, escolhas = []) {
     b.onclick = () => { avisar(""); acao(); };
     botoes.append(b);
   }
-  $("recado").replaceChildren(novo("p", texto), ...(escolhas.length ? [botoes] : []));
+  $("recado").replaceChildren(novo("p", texto), botoes);
+}
+// Pede um segundo toque para não apagar sem querer.
+function comConfirmacao(b, pergunta, acao, precisa = () => true) {
+  const nome = b.textContent, rotulo = b.getAttribute("aria-label");
+  const voltar = () => { b.textContent = nome; if (rotulo) b.setAttribute("aria-label", rotulo); };
+  b.onclick = () => {
+    if (b.textContent !== nome || !precisa()) { voltar(); return acao(); }
+    b.textContent = pergunta;
+    b.removeAttribute("aria-label");
+    setTimeout(voltar, 5000);
+  };
 }
 
-function adicionar(item = {}) {
-  const bloco = novo("div", "", { class: "item" }), campos = novo("div", "", { class: "campos" });
-  for (const c of DO_ITEM) {
-    const l = novo("label", ROTULOS[c], c === "servico" ? { class: "largo" } : {});
-    const e = novo("input", "", { "data-c": c, autocomplete: "off", ...(c === "servico" || c === "un" ? {} : { inputmode: "decimal" }) });
-    e.value = item[c] || "";
-    l.append(e);
-    campos.append(l);
-  }
-  const tirar = novo("button", "Tirar serviço", { class: "tirar" });
-  tirar.onclick = () => {
-    const vazio = [...bloco.querySelectorAll("input")].every((e) => !e.value.trim());
-    if (!vazio && tirar.textContent === "Tirar serviço") {
-      setTimeout(() => (tirar.textContent = "Tirar serviço"), 5000);
-      return void (tirar.textContent = "Tirar mesmo?");
-    }
-    bloco.remove();
-    mudou();
-  };
-  bloco.append(campos, novo("div", "", { class: "saldo" }), tirar);
-  $("itens").append(bloco);
-  return bloco;
+// Cada tela tem seu endereço, para o botão de voltar do celular funcionar.
+const telaAtual = () => TELAS.find((t) => "#" + t === location.hash) || "contratos";
+function ir(tela) {
+  if (telaAtual() !== tela) history.pushState(null, "", "#" + tela);
+  avisar("");
+  abrirTela();
 }
-function lerTela() {
-  for (const c of CABECALHO) contrato[c] = $(c).value;
-  contrato.itens = [...document.querySelectorAll(".item")].map((b) => Object.fromEntries(DO_ITEM.map((c) => [c, b.querySelector(`[data-c=${c}]`).value])));
+function abrirTela() {
+  let tela = telaAtual();
+  if (tela !== "contratos" && tela !== "dados" && contrato.itens.every(itemVazio)) tela = "dados";
+  document.body.dataset.tela = tela;
+  for (const t of TELAS) $("ver-" + t).hidden = t !== tela;
+  desenhar();
+  scrollTo(0, 0);
+  document.querySelector(`#ver-${tela} h1`).focus({ preventScroll: true });
 }
-function mostrar(c) {
-  contrato = c;
-  for (const k of CABECALHO) $(k).value = c[k];
-  $("itens").replaceChildren();
-  (c.itens.length ? c.itens : [{}]).forEach(adicionar);
-  guardar("medicao-aberta", [c.id]);
-  calcular();
-  listar();
-}
+addEventListener("popstate", () => { avisar(""); abrirTela(); });
 
 // Verdadeiro se outra aba mudou este contrato. Nesse caso pergunta qual versão vale.
 function emConflito() {
   const la = guardadosAgora().find((c) => c.id === contrato.id);
   if ((la?.rev ?? 0) === contrato.rev) return false;
   avisar(la ? "Este contrato foi mudado em outra aba. Qual versão vale?" : "Este contrato foi apagado em outra aba. O que você quer fazer?", [
-    [la ? "A da outra aba" : "Apagar aqui também", () => mostrar(la || Medicao.novoContrato())],
-    [la ? "A desta tela" : "Guardar de novo", () => { contrato.rev = la?.rev ?? 0; if (salvar()) listar(); }],
+    [la ? "A da outra aba" : "Apagar aqui também", () => { mostrar(la || Medicao.novoContrato()); if (!la) ir("contratos"); }],
+    [la ? "A desta tela" : "Guardar de novo", () => { contrato.rev = la?.rev ?? 0; if (salvar()) desenhar(); }],
   ]);
   return true;
 }
@@ -125,8 +160,8 @@ function salvar() {
   const todos = guardadosAgora(), la = todos.find((c) => c.id === contrato.id);
   if (la ? Medicao.mesmoConteudo(la, contrato) : Medicao.vazio(contrato)) return true;
   const pronto = { ...contrato, rev: contrato.rev + 1 };
-  if (!guardar(CHAVE, [pronto, ...todos.filter((c) => c.id !== contrato.id)])) {
-    avisar("Este navegador não está deixando guardar. Para não perder o que lançou, baixe a planilha ou a cópia antes de sair da página.");
+  if (!guardar(CHAVE, la ? todos.map((c) => (c.id === contrato.id ? pronto : c)) : [pronto, ...todos])) {
+    avisar("Este navegador não está deixando guardar. Para não perder o que lançou, baixe a cópia antes de sair da página.", [["Baixar cópia", baixarCopia]]);
     return false;
   }
   contrato.rev = pronto.rev;
@@ -135,26 +170,190 @@ function salvar() {
 }
 function mudou() {
   avisar("");
-  lerTela();
   calcular();
-  if (salvar()) listar();
+  salvar();
+}
+// Põe outro contrato na tela.
+function mostrar(c) {
+  contrato = c;
+  guardar("medicao-aberta", [c.id]);
+  desenhar();
+}
+function desenhar() {
+  listar();
+  desenharDados();
+  desenharServicos();
+  calcular();
 }
 
+function listar() {
+  const todos = guardadosAgora();
+  $("sem-contrato").hidden = !!todos.length;
+  $("copia").hidden = !todos.length && Medicao.vazio(contrato);
+  $("contratos").replaceChildren(...todos.map((c) => {
+    const li = novo("li"), b = novo("button"), nome = novo("span"), feito = Medicao.andamento(c);
+    nome.append(novo("strong", c.empreiteiro.trim() || "Sem empreiteiro"), novo("small", `${c.obra.trim() || "Sem obra"}, medição ${c.numero.trim() || "sem número"}`));
+    b.append(nome, novo("b", feito === null ? "Completar" : `${feito}% feito`));
+    b.onclick = () => trocar(c.id);
+    li.append(b);
+    return li;
+  }));
+}
+function trocar(id) {
+  if (!salvar()) return;
+  const c = guardadosAgora().find((x) => x.id === id);
+  mostrar(c || Medicao.novoContrato());
+  ir(c && Medicao.andamento(c) !== null ? "medir" : "dados");
+}
+
+function desenharDados() {
+  for (const k of CABECALHO) $(k).value = contrato[k];
+  if (!contrato.itens.length) contrato.itens.push(Object.fromEntries(DO_ITEM.map((c) => [c, ""])));
+  $("itens").replaceChildren(...contrato.itens.map(blocoDoItem));
+  $("apagar").hidden = !guardadosAgora().some((c) => c.id === contrato.id);
+}
+function blocoDoItem(item) {
+  const bloco = novo("div", "", { class: "item" }), campos = novo("div", "", { class: "campos" });
+  for (const c of Object.keys(ROTULOS)) {
+    const l = novo("label", ROTULOS[c], c === "servico" ? { class: "largo" } : {});
+    const e = novo("input", "", { "data-c": c, autocomplete: "off", ...(c === "servico" || c === "un" ? {} : { inputmode: "decimal" }) });
+    e.value = item[c];
+    e.oninput = () => { item[c] = e.value; mudou(); };
+    l.append(e);
+    campos.append(l);
+  }
+  const tirar = novo("button", "Tirar serviço", { class: "tirar" });
+  comConfirmacao(tirar, "Tirar mesmo?", () => {
+    contrato.itens = contrato.itens.filter((i) => i !== item);
+    mudou();
+    desenhar();
+  }, () => !itemVazio(item));
+  bloco.append(campos, tirar);
+  return bloco;
+}
+function novoServico() {
+  contrato.itens.push(Object.fromEntries(DO_ITEM.map((c) => [c, ""])));
+  desenharDados();
+  $("itens").lastElementChild.querySelector("input").focus();
+}
+
+// O mês, quando o período cabe em um só. Sem o fim, vale o mês do início.
+function mesDo(m) {
+  return m.inicio && (!m.fim || m.fim.slice(0, 7) === m.inicio.slice(0, 7)) ? MESES[Number(m.inicio.slice(5, 7)) - 1] : "";
+}
+function periodoDo(m) {
+  const extenso = (d, mes = true) => `${Number(d.slice(8))}${mes ? ` de ${MESES[Number(d.slice(5, 7)) - 1]}` : ""}${mes && d.slice(0, 4) !== hojeISO().slice(0, 4) ? ` de ${d.slice(0, 4)}` : ""}`;
+  if (m.inicio && m.fim) return `de ${extenso(m.inicio, m.inicio.slice(0, 7) !== m.fim.slice(0, 7))} a ${extenso(m.fim)}`;
+  return m.inicio ? `a partir de ${extenso(m.inicio)}` : m.fim ? `até ${extenso(m.fim)}` : "sem período";
+}
+
+// Uma linha por serviço, com um só campo para digitar. Devolve a função que refaz a conta da linha.
+function linhaDoServico(item, k) {
+  const nome = item.servico.trim() || `Serviço ${k + 1}`, un = item.un.trim();
+  const el = novo("div", "", { class: "servico" }), titulo = novo("div", nome, { class: "nome" });
+  const contratado = novo("div", "", { class: "so-largo" }), anterior = novo("div", "", { class: "so-largo" });
+  const quanto = novo("label", "", { class: "quanto" }), campo = novo("input", "", { inputmode: "decimal", autocomplete: "off", placeholder: "0", "aria-label": `Medido agora de ${nome}${un ? `, em ${un}` : ""}`, "aria-describedby": `falta-${k}` });
+  const barra = novo("div", "", { class: "barra" }), ja = novo("i", "", { class: "ja" }), agora = novo("i", "", { class: "agora" });
+  const falta = novo("div", "", { class: "falta", id: `falta-${k}` }), valor = novo("div", "", { class: "valor" });
+  campo.value = item.atual;
+  campo.oninput = () => { item.atual = campo.value; mudou(); };
+  quanto.append(campo, novo("span", un, { title: un }));
+  barra.append(ja, agora);
+  el.append(titulo, contratado, anterior, quanto, barra, falta, valor);
+  $("servicos").append(el);
+  return () => {
+    const r = calcularMedicao({ ...contrato, itens: [item], retencao: "", descontos: "" });
+    falta.classList.toggle("forte", !!r.problema || r.conta.linhas[0].saldo < 0);
+    ja.style.width = agora.style.width = "0";
+    if (r.problema) {
+      falta.textContent = lerNumero(item.contratado) > 0 && lerNumero(item.preco) >= 0 ? "Use só números, como 120,5" : "Falta a quantidade ou o preço";
+      return void (valor.textContent = "");
+    }
+    const [i] = r.itens, [l] = r.conta.linhas, antes = Math.min(1, i.anterior / i.contratado);
+    ja.style.width = antes * 100 + "%";
+    agora.style.width = Math.min(1 - antes, i.atual / i.contratado) * 100 + "%";
+    ja.hidden = !i.anterior;
+    agora.hidden = !i.atual;
+    titulo.replaceChildren(nome, novo("small", `${preco(i.preco)}${un ? ` por ${un}` : ""}`));
+    contratado.textContent = comUn(i.contratado, un);
+    anterior.textContent = numero(i.anterior, 6);
+    falta.textContent = l.saldo < 0 ? `Passou ${comUn(-l.saldo, un)} do contrato` : l.saldo === 0 ? "Contrato completo" : `${l.saldo < 2 ? "Falta" : "Faltam"} ${numero(l.saldo, 6)} de ${comUn(i.contratado, un)}`;
+    valor.textContent = i.atual ? reais(l.valor) : "Nada lançado";
+  };
+}
+function desenharServicos() {
+  $("servicos").replaceChildren();
+  linhas = contrato.itens.map((i, k) => (itemVazio(i) ? null : linhaDoServico(i, k))).filter(Boolean);
+  const { fechadas } = contrato;
+  $("historico").hidden = !fechadas.length;
+  $("fechadas").replaceChildren(...fechadas.map((m, k) => linhaFechada(m, k === fechadas.length - 1)).reverse());
+}
+function linhaFechada(m, ultima) {
+  const { conta } = calcularMedicao(m), li = novo("li"), nome = `Medição ${m.numero}, ${dataBR(m.inicio)} a ${dataBR(m.fim)}: ${conta ? reais(conta.liquido) : "não deu para calcular"}`;
+  const pdf = novo("button", "PDF", { class: "leve", "aria-label": `PDF da ${nome}` });
+  pdf.onclick = () => imprimir(m);
+  li.append(novo("span", nome, { class: "cresce" }), pdf);
+  if (ultima) {
+    const b = novo("button", "Reabrir", { class: "tirar", "aria-label": `Reabrir ${nome}` });
+    comConfirmacao(b, "Reabrir e apagar a atual?", reabrir);
+    li.append(b);
+  }
+  return li;
+}
+
+// Refaz as contas sem mexer nos campos, para não atrapalhar quem está digitando.
 function calcular() {
-  document.querySelectorAll(".saldo").forEach((s) => s.replaceChildren());
-  const r = calcularMedicao(contrato);
-  $("baixar").disabled = $("imprimir").disabled = $("fechar").disabled = !!r.problema;
+  const c = contrato, r = calcularMedicao(c), mes = mesDo(c), quem = c.empreiteiro.trim() || "Sem empreiteiro";
+  linhas.forEach((refazer) => refazer());
+  $("medir-voltar").textContent = quem;
+  $("medir-voltar").setAttribute("aria-label", `${quem}, voltar aos contratos`);
+  $("medir-titulo").textContent = mes ? `Quanto foi feito em ${mes}?` : "Quanto foi feito no período?";
+  $("medir-sub").textContent = `Medição ${c.numero.trim() || "sem número"}, ${periodoDo(c)}`;
+  $("pagar-rotulo").textContent = r.problema ? "" : "A pagar";
+  $("pagar").className = r.problema ? "texto" : "";
+  $("pagar").textContent = r.problema || reais(r.conta.liquido);
+  $("parcelas").replaceChildren(...(r.problema ? [] : parcelas(c, r)));
+  conferencia(c, r, mes);
   $("folha").replaceChildren();
-  if (r.problema) return void orientar(r.problema);
-  const blocos = document.querySelectorAll(".item"), { conta } = r;
-  conta.linhas.forEach((l, i) => {
-    const passou = l.saldo < 0, un = r.itens[i].un ? " " + r.itens[i].un : "";
-    blocos[r.linhas[i]].querySelector(".saldo").append(novo("p", `${reais(l.valor)} nesta medição. Acumulado: ${numero(l.acumulado * 100, 1)}%. ` + (passou ? `Passou do contrato em ${numero(-l.saldo, 6)}${un}.` : `Saldo: ${numero(l.saldo, 6)}${un}.`), passou ? { class: "aviso" } : {}));
-  });
-  const passaram = conta.linhas.filter((l) => l.saldo < 0).length;
-  const menos = [conta.retido && `retenção de ${reais(conta.retido)}`, conta.descontos && `outros descontos de ${reais(conta.descontos)}`].filter(Boolean);
-  responder(reais(conta.liquido), [menos.length ? `Medição de ${reais(conta.bruto)} menos ${menos.join(" e ")}.` : "Valor a pagar nesta medição.", passaram ? `Atenção: ${passaram} serviço(s) acima da quantidade do contrato.` : ""]);
-  montar(contrato, r);
+  if (!r.problema) montar(c, r);
+}
+function linhaDaConta(nome, valor, detalhe = "", classe = "") {
+  const div = novo("div", "", { class: classe }), dt = novo("dt", nome);
+  if (detalhe) dt.append(novo("small", detalhe));
+  div.append(dt, novo("dd", valor));
+  return div;
+}
+const parcelas = (m, r) => [linhaDaConta("Total medido", dinheiro(r.conta.bruto), "", "soma"),
+  ...(r.conta.retido ? [linhaDaConta(`Retenção de ${numero(r.retencao, 6)}%`, "- " + dinheiro(r.conta.retido))] : []),
+  ...(r.conta.descontos ? [linhaDaConta(m.motivo.trim() || "Outros descontos", "- " + dinheiro(r.conta.descontos))] : [])];
+function conferencia(m, r, mes) {
+  $("conferir-voltar").textContent = `Medição ${m.numero.trim() || "sem número"}`;
+  $("fechar").textContent = `Fechar medição ${m.numero.trim()}`;
+  $("fechar").disabled = $("imprimir").disabled = $("baixar").disabled = !!r.problema;
+  $("conferir-total").textContent = r.problema ? "Ainda falta um dado" : reais(r.conta.liquido);
+  $("conferir-sub").textContent = r.problema || `para ${m.empreiteiro.trim() || "o empreiteiro"}, pelo serviço ${mes ? `de ${mes}` : periodoDo(m)}`;
+  $("conferir-conta").replaceChildren();
+  $("lembretes").replaceChildren();
+  if (r.problema) return;
+  const feitos = r.itens.map((i, k) => ({ ...i, nome: i.servico || `Serviço ${r.linhas[k] + 1}`, ...r.conta.linhas[k] }));
+  $("conferir-conta").append(...feitos.filter((i) => i.atual).map((i) => linhaDaConta(i.nome, dinheiro(i.valor), `${comUn(i.atual, i.un)} a ${preco(i.preco)}`)), ...parcelas(m, r));
+  const parados = feitos.filter((i) => !i.atual && i.saldo > 0).map((i) => i.nome), falta = faltaParaFolha(m);
+  const lembrar = (forte, resto) => {
+    const p = novo("p"), caixa = novo("div", "", { class: "lembrete" });
+    p.append(novo("b", forte), " " + resto);
+    caixa.append(p);
+    $("lembretes").append(caixa);
+    return caixa;
+  };
+  if (falta) lembrar("Falta um dado para o PDF.", falta).append(botaoDados());
+  for (const i of feitos.filter((x) => x.saldo < 0)) lembrar(`${i.nome} passou ${comUn(-i.saldo, i.un)} do contrato.`, "Confira a quantidade antes de fechar.");
+  if (!r.conta.bruto) lembrar("Nada foi lançado nesta medição.", "Volte e digite quanto foi feito.");
+  else if (parados.length) lembrar(parados.length > 3 ? `${parados.length} serviços ficaram sem medição.` : `${juntar(parados)} ${parados.length > 1 ? "ficaram" : "ficou"} sem medição.`, "Se foi isso mesmo, pode fechar.");
+}
+function botaoDados() {
+  const b = novo("button", "Completar os dados", { class: "link" });
+  b.onclick = () => ir("dados");
+  return b;
 }
 
 // A folha que sai no PDF, com a tabela e o lugar das assinaturas.
@@ -182,12 +381,14 @@ function montar(m, r) {
 function imprimir(m) {
   if (emConflito()) return;
   const r = calcularMedicao(m), falta = r.problema || faltaParaFolha(m);
-  if (falta) return avisar(falta);
+  if (falta) return pedirDados(falta);
   montar(m, r);
   document.title = nomeArquivo(contrato, m); // vira o nome do PDF
   print();
 }
 addEventListener("afterprint", () => (document.title = TITULO));
+
+const pedirDados = (falta) => avisar(falta, [["Completar os dados", () => ir("dados")], ["Agora não", () => {}]]);
 
 function planilha(m) {
   const r = calcularMedicao(m), n = (v) => String(Math.round(v * 1e6) / 1e6).replace(".", ","), d = (v) => v.toFixed(2).replace(".", ",");
@@ -198,109 +399,101 @@ function planilha(m) {
     total("Total", r.conta.bruto), total("Retenção", r.conta.retido), total("Outros descontos", r.conta.descontos), total("A pagar", r.conta.liquido)];
 }
 
-const valorDa = (m) => {
-  const { conta } = calcularMedicao(m);
-  return conta ? reais(conta.liquido) : "não deu para calcular";
-};
-function linhaDaLista(texto, botoes) {
-  const li = novo("li");
-  li.append(novo("span", texto, { class: "cresce" }), ...botoes.map(([nome, acao, confirmar]) => {
-    const b = novo("button", nome, { class: confirmar ? "tirar" : "leve", "aria-label": `${nome} ${texto}` });
-    b.onclick = () => {
-      // Pede um segundo toque para não apagar sem querer.
-      if (confirmar && b.textContent === nome) {
-        b.textContent = confirmar;
-        setTimeout(() => { b.textContent = nome; b.setAttribute("aria-label", `${nome} ${texto}`); }, 5000);
-        return b.setAttribute("aria-label", `${confirmar} ${texto}`);
-      }
-      acao();
-    };
-    return b;
-  }));
-  return li;
-}
-function listar() {
-  const { fechadas } = contrato, todos = guardadosAgora();
-  $("historico").hidden = !fechadas.length;
-  $("fechadas").replaceChildren(...fechadas.map((m, k) => linhaDaLista(`Nº ${m.numero}, ${dataBR(m.inicio)} a ${dataBR(m.fim)}: ${valorDa(m)}`,
-    [["PDF", () => imprimir(m)], ...(k === fechadas.length - 1 ? [["Reabrir", reabrir, "Reabrir e apagar a atual?"]] : [])])).reverse());
-  $("contratos").replaceChildren(...todos.map((c) => linhaDaLista(`${nomeDo(c)}: medição ${c.numero || "sem número"}${c.id === contrato.id ? " (na tela)" : ""}`, [
-    ...(c.id === contrato.id ? [] : [["Abrir", () => trocar(c.id)]]),
-    ["Apagar", () => apagar(c.id), "Apagar com o histórico?"]])));
-  if (!todos.length) $("contratos").append(novo("li", "Nenhum contrato guardado ainda."));
-}
-function trocar(id) {
-  lerTela();
-  if (!salvar()) return;
-  const c = guardadosAgora().find((x) => x.id === id);
-  mostrar(c || Medicao.novoContrato());
-  avisar(c ? `Aberto: ${nomeDo(c)}.` : "Contrato novo. O anterior continua guardado.");
-  scrollTo(0, 0);
-}
-function apagar(id) {
-  if (!guardar(CHAVE, guardadosAgora().filter((c) => c.id !== id))) return avisar("Não deu para apagar neste navegador.");
-  if (id === contrato.id) mostrar(Medicao.novoContrato()); else listar();
-  avisar("Contrato apagado.");
-}
 // Troca o contrato da tela pela nova versão só se der para guardar.
 function aplicar(nova, texto) {
   const antes = contrato;
   contrato = nova;
   if (!salvar()) return void (contrato = antes);
   mostrar(contrato);
-  avisar(texto, [["Baixar cópia", baixarCopia]]);
+  ir("medir");
+  avisar(texto, [["Baixar cópia", baixarCopia], ["Agora não", () => {}]]);
 }
 function reabrir() {
-  lerTela();
   const { numero: n } = contrato.fechadas.at(-1);
   aplicar(Medicao.reabrirUltima(contrato), `A medição ${n} voltou para a tela.`);
-  scrollTo(0, 0);
 }
-$("fechar").onclick = () => {
-  lerTela();
-  const r = calcularMedicao(contrato), falta = r.problema || faltaParaFolha(contrato) || (r.conta.bruto > 0 ? "" : "Lance o que foi medido agora antes de fechar.");
-  if (falta) return avisar(falta);
+function fechar() {
+  const r = calcularMedicao(contrato), falta = r.problema || faltaParaFolha(contrato);
+  if (falta) return pedirDados(falta);
+  if (!(r.conta.bruto > 0)) return avisar("Lance o que foi medido agora antes de fechar.");
   const { numero: n } = contrato;
-  avisar(`Fechar a medição ${n} em ${reais(r.conta.liquido)}? O medido agora será somado ao já medido antes.`, [
-    ["Fechar a medição", () => { aplicar(Medicao.fecharMedicao(contrato), `Medição ${n} fechada. Baixe a cópia para não depender deste navegador.`); scrollTo(0, 0); }],
-    ["Ainda não", () => {}],
-  ]);
-};
+  aplicar(Medicao.fecharMedicao(contrato), `Medição ${n} fechada em ${reais(r.conta.liquido)}. O PDF dela fica em Medições fechadas. Baixe a cópia para não depender deste navegador.`);
+}
+function apagar() {
+  if (!guardar(CHAVE, guardadosAgora().filter((c) => c.id !== contrato.id))) return avisar("Não deu para apagar neste navegador.");
+  mostrar(Medicao.novoContrato());
+  ir("contratos");
+  avisar("Contrato apagado.");
+}
+
 function baixarArquivo(nome, conteudo, type) {
   const url = URL.createObjectURL(new Blob([conteudo], { type }));
   novo("a", "", { href: url, download: nome }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// A cópia leva todos os contratos, com o da tela mesmo que o navegador não tenha deixado guardar.
 function baixarCopia() {
-  lerTela();
   if (emConflito()) return;
-  if (Medicao.vazio(contrato)) return avisar("Preencha o contrato antes de baixar a cópia.");
-  baixarArquivo(`Cópia - ${nomeArquivo(contrato, contrato)}.json`, Medicao.emCopia(contrato), "application/json");
+  const outros = guardadosAgora().filter((c) => c.id !== contrato.id);
+  const todos = Medicao.vazio(contrato) ? outros : [contrato, ...outros];
+  if (!todos.length) return avisar("Ainda não há contrato para copiar.");
+  baixarArquivo(todos.length === 1 ? `Cópia - ${nomeArquivo(todos[0], todos[0])}.json` : `Cópia de ${todos.length} contratos - ${hojeISO()}.json`, Medicao.emCopia(todos), "application/json");
 }
 $("arquivo").onchange = async () => {
   const [arquivo] = $("arquivo").files;
   if (!arquivo) return;
-  const c = arquivo.size < 5e6 ? Medicao.lerCopia(await arquivo.text()) : null;
+  const copia = arquivo.size < 5e6 ? Medicao.lerCopia(await arquivo.text()) : null;
   $("arquivo").value = "";
-  if (!c) return avisar("Este arquivo não é uma cópia de contrato desta página.");
-  lerTela();
-  if (!salvar()) return;
-  const la = guardadosAgora().find((x) => x.id === c.id);
-  const usar = () => { aplicar({ ...c, rev: la?.rev ?? 0 }, `Cópia aberta: ${nomeDo(c)}.`); scrollTo(0, 0); };
-  if (!la || Medicao.mesmoConteudo(la, c)) return usar();
-  avisar(`Já existe aqui o contrato ${nomeDo(la)}, na medição ${la.numero} (${valorDa(la)}). A cópia está na medição ${c.numero} (${valorDa(c)}). Qual vale?`, [["A daqui", () => trocar(c.id)], ["A da cópia", usar]]);
+  if (!copia) return avisar("Este arquivo não é uma cópia de contrato desta página.");
+  if (salvar()) abrirCopia(copia, []);
 };
-$("mais").onclick = () => { adicionar().querySelector("input").focus(); mudou(); };
+// Pergunta um a um os contratos que estão diferentes aqui. Só grava depois da última resposta.
+function abrirCopia(faltam, usar) {
+  const [c, ...resto] = faltam;
+  if (!c) return gravarCopia(usar);
+  const la = guardadosAgora().find((x) => x.id === c.id);
+  if (!la) return abrirCopia(resto, [...usar, c]);
+  if (Medicao.mesmoConteudo(la, c)) return abrirCopia(resto, usar);
+  const quando = (x) => `na medição ${x.numero || "sem número"}, com ${x.fechadas.length} fechada(s) e ${Medicao.andamento(x) ?? 0}% feito`;
+  avisar(`${nomeDo(la)}: o contrato daqui está ${quando(la)}. O da cópia está ${quando(c)}. Qual vale?`, [
+    ["O daqui", () => abrirCopia(resto, usar)],
+    ["O da cópia", () => abrirCopia(resto, [...usar, { ...c, trocou: la.rev }])],
+  ]);
+}
+function gravarCopia(usar) {
+  const agora = guardadosAgora();
+  // Se outra aba mexeu enquanto a pergunta estava aberta, nada é gravado por cima.
+  if (usar.some((c) => (agora.find((x) => x.id === c.id)?.rev ?? 0) !== (c.trocou ?? 0))) return avisar("Um contrato mudou em outra aba. Abra a cópia de novo.");
+  const novos = usar.map(({ trocou = 0, ...c }) => ({ ...c, rev: trocou + 1 })), ids = new Set(novos.map((c) => c.id));
+  if (novos.length && !guardar(CHAVE, [...novos, ...agora.filter((c) => !ids.has(c.id))])) return avisar("Este navegador não está deixando guardar. A cópia não foi aberta.");
+  mostrar(guardadosAgora().find((c) => c.id === contrato.id) || Medicao.novoContrato());
+  avisar(novos.length ? `Cópia aberta: ${novos.length === 1 ? nomeDo(novos[0]) : `${novos.length} contratos`}.` : "Nada mudou: vale o que já estava aqui.");
+}
+
+for (const c of CABECALHO) $(c).oninput = () => { contrato[c] = $(c).value; mudou(); };
+$("mais").onclick = novoServico;
+$("mais-um").onclick = () => { ir("dados"); novoServico(); };
 $("novo").onclick = () => trocar(null);
-$("copia").onclick = baixarCopia;
+$("copia").onclick = $("copia-topo").onclick = baixarCopia;
 $("abrir-copia").onclick = () => $("arquivo").click();
-$("imprimir").onclick = () => { lerTela(); imprimir(contrato); };
-$("baixar").onclick = () => { lerTela(); if (!emConflito()) baixarCSV(`${nomeArquivo(contrato, contrato)}.csv`, planilha(contrato)); };
-document.querySelector("main").addEventListener("input", (e) => { if (e.target.id !== "arquivo") mudou(); });
+$("ir-medir").onclick = () => {
+  const { problema } = calcularMedicao({ ...contrato, itens: contrato.itens.map((i) => ({ ...i, atual: "" })), descontos: "" });
+  if (problema) avisar(problema); else ir("medir");
+};
+$("conferir").onclick = () => {
+  const { problema } = calcularMedicao(contrato);
+  if (problema) pedirDados(problema); else ir("conferir");
+};
+$("descontar").onclick = () => { ir("dados"); $("retencao").focus(); };
+$("imprimir").onclick = $("pdf-medir").onclick = () => imprimir(contrato);
+$("baixar").onclick = () => { if (!emConflito()) baixarCSV(`${nomeArquivo(contrato, contrato)}.csv`, planilha(contrato)); };
+$("fechar").onclick = fechar;
+comConfirmacao($("apagar"), "Apagar com o histórico?", apagar);
 // Avisa na hora quando outra aba muda ou apaga este contrato.
 addEventListener("storage", (e) => { if (e.key === CHAVE && !emConflito()) listar(); });
 const [ultimo] = recuperar("medicao-aberta");
-mostrar(guardadosAgora().find((c) => c.id === ultimo) || Medicao.novoContrato());
+contrato = guardadosAgora().find((c) => c.id === ultimo) || contrato;
+abrirTela();
 </script>
 </body>
 </html>
