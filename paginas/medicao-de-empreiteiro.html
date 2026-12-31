@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fazer a medição do empreiteiro</title>
+<link rel="stylesheet" href="../comum/estilo.css">
+</head>
+<body>
+<header>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Fazer a medição do empreiteiro</h1>
+<p>Lance as quantidades do período. A conta mostra o valor a pagar e o saldo do contrato.</p>
+</header>
+<main>
+<div id="itens"></div>
+<div class="botoes"><button id="mais" class="leve">Adicionar serviço</button></div>
+<div class="campos"><label>Retenção (%)<input id="retencao" inputmode="decimal" autocomplete="off" value="0"></label></div>
+<div id="resposta" role="status"></div>
+<div class="botoes"><button id="baixar">Baixar planilha</button></div>
+<p class="nota">A retenção é a do seu contrato. Impostos e outros descontos não entram nesta conta.</p>
+</main>
+<script src="../comum/calculos.js"></script>
+<script src="../comum/tela.js"></script>
+<script>
+const CAMPOS = [["servico", "Serviço"], ["contratado", "Qtd. do contrato"], ["anterior", "Já medido antes"], ["atual", "Medido agora"], ["preco", "Preço unitário (R$)"]];
+let planilha = null;
+function adicionar() {
+  const bloco = novo("div", "", { class: "item" }), campos = novo("div", "", { class: "campos" });
+  for (const [c, nome] of CAMPOS) {
+    const l = novo("label", nome, c === "servico" ? { class: "largo" } : {});
+    l.append(novo("input", "", { "data-c": c, autocomplete: "off", ...(c === "servico" ? {} : { inputmode: "decimal" }) }));
+    campos.append(l);
+  }
+  const tirar = novo("button", "Tirar serviço", { class: "tirar" });
+  tirar.onclick = () => { bloco.remove(); calcular(); };
+  bloco.append(campos, novo("div", "", { class: "saldo" }), tirar);
+  $("itens").append(bloco);
+  return bloco;
+}
+function calcular() {
+  planilha = null;
+  $("baixar").disabled = true;
+  document.querySelectorAll(".saldo").forEach((s) => s.replaceChildren());
+  const blocos = [...document.querySelectorAll(".item")].filter((b) => [...b.querySelectorAll("input")].some((i) => i.value.trim()));
+  const itens = blocos.map((b) => {
+    const v = (c) => b.querySelector(`[data-c=${c}]`).value.trim();
+    return { servico: v("servico"), contratado: lerNumero(v("contratado")), anterior: v("anterior") ? lerNumero(v("anterior")) : 0, atual: v("atual") ? lerNumero(v("atual")) : 0, preco: lerNumero(v("preco")) };
+  });
+  const ret = $("retencao").value.trim() ? lerCampo("retencao") : 0;
+  if (!itens.length) return orientar("Preencha o primeiro serviço.");
+  const ruim = itens.findIndex((i) => !(i.contratado > 0 && i.anterior >= 0 && i.atual >= 0 && i.preco >= 0));
+  if (ruim >= 0) return orientar(`Complete a quantidade do contrato e o preço de ${itens[ruim].servico || `serviço ${ruim + 1}`}. Use só números, como 120,5.`);
+  if (!(ret >= 0 && ret <= 100)) return orientar("A retenção precisa ficar entre 0 e 100%.");
+  const m = medir(itens, ret);
+  m.linhas.forEach((l, i) => {
+    const passou = l.saldo < -1e-9;
+    blocos[i].querySelector(".saldo").append(novo("p", `${reais(l.valor)} nesta medição. Acumulado: ${numero(l.acumulado * 100, 1)}%. ` + (passou ? `Passou do contrato em ${numero(-l.saldo)}.` : `Saldo: ${numero(l.saldo)}.`), passou ? { class: "aviso" } : {}));
+  });
+  const passaram = m.linhas.filter((l) => l.saldo < -1e-9).length;
+  responder(reais(m.liquido), [ret ? `Medição de ${reais(m.bruto)} menos retenção de ${reais(m.retido)}.` : "Valor a pagar nesta medição.", passaram ? `Atenção: ${passaram} serviço(s) acima da quantidade do contrato.` : ""]);
+  const n = (v) => String(Math.round(v * 1e6) / 1e6).replace(".", ","), d = (v) => v.toFixed(2).replace(".", ",");
+  planilha = [["Serviço", "Contratado", "Medido antes", "Medido agora", "Preço unitário", "Valor", "Saldo", "Acumulado (%)"],
+    ...itens.map((i, k) => [i.servico, n(i.contratado), n(i.anterior), n(i.atual), n(i.preco), d(m.linhas[k].valor), n(m.linhas[k].saldo), d(m.linhas[k].acumulado * 100)]),
+    ["Total", "", "", "", "", d(m.bruto)], ["Retenção", "", "", "", "", d(m.retido)], ["A pagar", "", "", "", "", d(m.liquido)]];
+  $("baixar").disabled = false;
+}
+$("mais").onclick = () => { adicionar().querySelector("input").focus(); calcular(); };
+$("baixar").onclick = () => baixarCSV("medicao.csv", planilha);
+adicionar();
+aoMudar(calcular);
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preencher o diário de obra</title>
+<link rel="stylesheet" href="../comum/estilo.css">
+</head>
+<body>
+<header>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Preencher o diário de obra</h1>
+<p>Escreva o dia, mande no grupo ou salve em PDF. Os diários ficam guardados neste navegador.</p>
+</header>
+<main>
+<div class="campos">
+<label>Obra<input id="obra" autocomplete="off"></label>
+<label>Data<input id="data" type="date"></label>
+<label>Responsável<input id="responsavel" autocomplete="off"></label>
+</div>
+<div class="campos">
+<label>Tempo de manhã<select id="manha"><option>Sol</option><option>Nublado</option><option>Chuva</option><option>Chuva forte, serviço parado</option></select></label>
+<label>Tempo à tarde<select id="tarde"><option>Sol</option><option>Nublado</option><option>Chuva</option><option>Chuva forte, serviço parado</option></select></label>
+</div>
+<label>Equipe<textarea id="equipe" rows="3" placeholder="4 pedreiros, 6 serventes, 1 mestre"></textarea></label><br>
+<label>Serviços do dia<textarea id="servicos" rows="4" placeholder="Alvenaria do 3º pavimento, bloco A"></textarea></label><br>
+<label>Materiais e equipamentos<textarea id="materiais" rows="2"></textarea></label><br>
+<label>Ocorrências<textarea id="ocorrencias" rows="3" placeholder="Atraso na entrega do aço"></textarea></label>
+<div class="botoes"><button id="salvar">Salvar diário</button><button id="copiar" class="leve">Copiar texto</button><button id="imprimir" class="leve">Imprimir ou salvar em PDF</button><button id="novo-diario" class="leve">Começar outro</button></div>
+<div id="resposta" role="status"></div>
+<h2>Diários salvos</h2>
+<ul id="lista" class="linhas"></ul>
+<p class="nota">Limpar os dados do navegador apaga os diários. Salve em PDF os que precisa manter.</p>
+</main>
+<section id="folha"></section>
+<script src="../comum/calculos.js"></script>
+<script src="../comum/tela.js"></script>
+<script>
+const CAMPOS = ["obra", "data", "responsavel", "manha", "tarde", "equipe", "servicos", "materiais", "ocorrencias"];
+let diarios = recuperar("diarios-de-obra"), mudou = false;
+const atual = () => Object.fromEntries(CAMPOS.map((c) => [c, $(c).value.trim()]));
+const titulo = (d) => `Diário de obra: ${d.obra}, ${dataBR(d.data)}`;
+const secoes = (d) => [["Tempo", `Manhã: ${d.manha}\nTarde: ${d.tarde}`], ["Equipe", d.equipe], ["Serviços do dia", d.servicos], ["Materiais e equipamentos", d.materiais], ["Ocorrências", d.ocorrencias || "Sem ocorrências."], ["Responsável", d.responsavel]];
+function completo() {
+  const d = atual();
+  if (d.obra && d.data) return d;
+  orientar("Preencha o nome da obra e a data.");
+  return null;
+}
+function listar() {
+  diarios.sort((a, b) => b.data.localeCompare(a.data));
+  $("lista").replaceChildren(...diarios.map((d) => {
+    const li = novo("li"), abrir = novo("button", "Abrir", { class: "leve", "aria-label": "Abrir " + titulo(d) }), apagar = novo("button", "Apagar", { class: "tirar", "aria-label": "Apagar " + titulo(d) });
+    abrir.onclick = () => {
+      // Guarda o que estava na tela antes de trocar de diário.
+      if (mudou && !salvar()) return;
+      preencher(d);
+      orientar(`Aberto: ${titulo(d)}`);
+      scrollTo(0, 0);
+    };
+    // Pede um segundo toque para não apagar sem querer.
+    apagar.onclick = () => {
+      if (apagar.textContent === "Apagar") return void (apagar.textContent = "Apagar mesmo?");
+      diarios = diarios.filter((x) => x !== d);
+      guardar("diarios-de-obra", diarios);
+      listar();
+    };
+    li.append(novo("span", `${dataBR(d.data)} ${d.obra}`, { class: "cresce" }), abrir, apagar);
+    return li;
+  }));
+  if (!diarios.length) $("lista").append(novo("li", "Nenhum diário salvo ainda."));
+}
+function preencher(d) {
+  CAMPOS.forEach((c) => ($(c).value = d[c]));
+  mudou = false;
+}
+function salvar() {
+  const d = completo();
+  if (!d) return false;
+  const novos = diarios.filter((x) => x.obra !== d.obra || x.data !== d.data).concat(d);
+  if (!guardar("diarios-de-obra", novos)) { orientar("Este navegador não deixou guardar. Copie o texto ou salve em PDF."); return false; }
+  diarios = novos;
+  mudou = false;
+  listar();
+  orientar(`Salvo: ${titulo(d)}`);
+  return true;
+}
+document.querySelector("main").addEventListener("input", () => (mudou = true));
+$("salvar").onclick = salvar;
+$("copiar").onclick = () => { const d = completo(); if (d) copiar(folhaEmTexto(titulo(d), secoes(d)), $("copiar")); };
+$("imprimir").onclick = () => { const d = completo(); if (d) { montarFolha(titulo(d), secoes(d)); print(); } };
+$("novo-diario").onclick = () => {
+  if (mudou && !salvar()) return;
+  const d = atual();
+  preencher({ ...Object.fromEntries(CAMPOS.map((c) => [c, ""])), obra: d.obra, responsavel: d.responsavel, equipe: d.equipe, data: hojeISO(), manha: "Sol", tarde: "Sol" });
+  orientar("Novo diário. Mantive a obra, o responsável e a equipe.");
+};
+$("data").value = hojeISO();
+listar();
+</script>
+</body>
+</html>

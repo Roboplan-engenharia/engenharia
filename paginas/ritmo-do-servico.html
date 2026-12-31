@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ver se o serviço termina no prazo</title>
+<link rel="stylesheet" href="../comum/estilo.css">
+</head>
+<body>
+<header>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Ver se o serviço termina no prazo</h1>
+<p>Compare o ritmo de hoje com o ritmo que o prazo exige.</p>
+</header>
+<main>
+<div class="campos">
+<label>Quantidade total<input id="total" inputmode="decimal" autocomplete="off"></label>
+<label>Quantidade já feita<input id="feito" inputmode="decimal" autocomplete="off"></label>
+<label>Unidade<input id="un" autocomplete="off" value="m²"></label>
+</div>
+<div class="campos">
+<label>Dias trabalhados até agora<input id="dias" inputmode="decimal" autocomplete="off"></label>
+<label>Data de hoje<input id="hoje" type="date"></label>
+<label>Prazo para terminar<input id="prazo" type="date"></label>
+</div>
+<div id="resposta" role="status"></div>
+<p class="nota">A conta usa dias de segunda a sexta a partir de amanhã e não desconta feriados nem chuva.</p>
+</main>
+<script src="../comum/calculos.js"></script>
+<script src="../comum/tela.js"></script>
+<script>
+$("hoje").value = hojeISO();
+aoMudar(() => {
+  const total = lerCampo("total"), feito = $("feito").value.trim() ? lerCampo("feito") : 0, dias = $("dias").value.trim() ? lerCampo("dias") : 0;
+  const hoje = $("hoje").value, prazo = $("prazo").value, un = $("un").value.trim();
+  if (!(total > 0 && hoje && prazo)) return orientar("Preencha a quantidade total e o prazo.");
+  if (!(feito >= 0 && dias >= 0)) return orientar("Confira a quantidade feita e os dias trabalhados: use só números.");
+  if (feito >= total) return responder("Serviço concluído");
+  const r = ritmoDoServico({ total, feito, diasTrabalhados: dias, hoje, prazo });
+  const detalhes = [`Falta fazer ${numero(r.falta)} ${un} (${numero(r.falta / total * 100, 1)}%).`];
+  if (r.atual) detalhes.push(`Ritmo atual: ${numero(r.atual)} ${un} por dia.`);
+  if (r.termino) detalhes.push(`Nesse ritmo, termina em ${dataBR(r.termino)}.`);
+  if (!r.diasAtePrazo) return responder("Sem dias até o prazo", detalhes);
+  detalhes.push(`Dias de segunda a sexta até o prazo: ${numero(r.diasAtePrazo)}.`);
+  if (r.atual) detalhes.push(r.atual >= r.necessario - 1e-9 ? "O ritmo atual cumpre o prazo." : `É preciso produzir ${numero((r.necessario / r.atual - 1) * 100, 0)}% a mais por dia.`);
+  responder(`${numero(r.necessario)} ${un} por dia`, ["É o ritmo necessário para cumprir o prazo.", ...detalhes]);
+});
+</script>
+</body>
+</html>

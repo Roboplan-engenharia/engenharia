@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcular o volume de concreto</title>
+<link rel="stylesheet" href="../comum/estilo.css">
+</head>
+<body>
+<header>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Calcular o volume de concreto</h1>
+<p>Some as peças da concretagem e veja quanto pedir.</p>
+</header>
+<main>
+<div id="itens"></div>
+<div class="botoes"><button id="mais" class="leve">Adicionar peça</button></div>
+<div class="campos">
+<label>Perda (%)<input id="perda" inputmode="decimal" autocomplete="off" value="5"></label>
+<label>Capacidade do caminhão (m³)<input id="caminhao" inputmode="decimal" autocomplete="off" value="8"></label>
+</div>
+<div id="resposta" role="status"></div>
+<p class="nota">Todas as medidas em metros: 12 cm são 0,12. Ajuste a perda e a capacidade do caminhão ao que sua obra usa.</p>
+</main>
+<script src="../comum/calculos.js"></script>
+<script src="../comum/tela.js"></script>
+<script>
+const rotulos = { bloco: ["Comprimento (m)", "Largura (m)", "Altura (m)"], cilindro: ["Diâmetro (m)", "Profundidade (m)", ""] };
+function adicionar() {
+  const bloco = novo("div", "", { class: "item" }), campos = novo("div", "", { class: "campos" });
+  const tipo = novo("label", "Peça", { class: "largo" }), escolha = novo("select", "", { "data-c": "forma" });
+  escolha.append(novo("option", "Laje, viga, pilar ou sapata", { value: "bloco" }), novo("option", "Estaca ou pilar redondo", { value: "cilindro" }));
+  tipo.append(escolha);
+  campos.append(tipo);
+  for (const c of ["a", "b", "c", "quantidade"]) {
+    const l = novo("label"), nome = novo("span", "Quantidade");
+    const entrada = novo("input", "", { "data-c": c, inputmode: "decimal", autocomplete: "off" });
+    if (c === "quantidade") entrada.value = "1";
+    l.append(nome, entrada);
+    campos.append(l);
+  }
+  const tirar = novo("button", "Tirar peça", { class: "tirar" });
+  tirar.onclick = () => { bloco.remove(); calcular(); };
+  bloco.append(campos, novo("div", "", { class: "saldo" }), tirar);
+  $("itens").append(bloco);
+  return bloco;
+}
+function calcular() {
+  let total = 0, incompletas = 0;
+  const blocos = [...document.querySelectorAll(".item")];
+  for (const b of blocos) {
+    const campo = (c) => b.querySelector(`[data-c=${c}]`), forma = campo("forma").value;
+    ["a", "b", "c"].forEach((c, i) => {
+      campo(c).parentElement.hidden = !rotulos[forma][i];
+      campo(c).previousSibling.textContent = rotulos[forma][i];
+    });
+    const v = volumeDaPeca({ forma, ...Object.fromEntries(["a", "b", "c", "quantidade"].map((c) => [c, lerNumero(campo(c).value)])) });
+    const medidas = (forma === "bloco" ? ["a", "b", "c", "quantidade"] : ["a", "b", "quantidade"]).every((c) => lerNumero(campo(c).value) > 0);
+    b.querySelector(".saldo").textContent = medidas ? `${numero(v)} m³` : "";
+    if (medidas) total += v; else incompletas++;
+  }
+  const perda = $("perda").value.trim() ? lerCampo("perda") : 0, caminhao = lerCampo("caminhao");
+  if (!blocos.length) return orientar("Adicione uma peça.");
+  if (incompletas) return orientar("Preencha todas as medidas de cada peça, em metros.");
+  if (!(perda >= 0 && caminhao > 0)) return orientar("Confira a perda e a capacidade do caminhão.");
+  const pedir = total * (1 + perda / 100), viagens = Math.ceil(pedir / caminhao - 1e-9);
+  responder(`${numero(pedir)} m³`, [`Volume das peças: ${numero(total)} m³, mais ${numero(perda)}% de perda.`, `${viagens} ${viagens === 1 ? "caminhão" : "caminhões"} de ${numero(caminhao)} m³.`]);
+}
+$("mais").onclick = () => { adicionar().querySelector("select").focus(); calcular(); };
+adicionar();
+aoMudar(calcular);
+</script>
+</body>
+</html>

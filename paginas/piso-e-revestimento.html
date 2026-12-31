@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcular caixas de piso e revestimento</title>
+<link rel="stylesheet" href="../comum/estilo.css">
+</head>
+<body>
+<header>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Calcular caixas de piso e revestimento</h1>
+<p>Descubra quantas caixas comprar, já com a sobra para recortes.</p>
+</header>
+<main>
+<div class="campos">
+<label>Área a revestir (m²)<input id="area" inputmode="decimal" autocomplete="off"></label>
+<label>Área por caixa (m²)<input id="caixa" inputmode="decimal" autocomplete="off"></label>
+<label>Sobra para recortes (%)<input id="perda" inputmode="decimal" autocomplete="off" value="10"></label>
+<label>Preço da caixa (R$, opcional)<input id="preco" inputmode="decimal" autocomplete="off"></label>
+</div>
+<div id="resposta" role="status"></div>
+<p class="nota">A área por caixa vem escrita na embalagem. Assentamento na diagonal e peças grandes costumam pedir uma sobra maior.</p>
+</main>
+<script src="../comum/calculos.js"></script>
+<script src="../comum/tela.js"></script>
+<script>
+aoMudar(() => {
+  const area = lerCampo("area"), caixa = lerCampo("caixa"), perda = $("perda").value.trim() ? lerCampo("perda") : 0, preco = lerCampo("preco");
+  if (!(area > 0 && caixa > 0)) return orientar("Preencha a área e quanto cada caixa cobre.");
+  if (!(perda >= 0)) return orientar("Confira a sobra: use só números, como 10.");
+  if ($("preco").value.trim() && !(preco >= 0)) return orientar("Confira o preço da caixa: use só números, como 89,90.");
+  const r = caixasDePiso(area, perda, caixa);
+  responder(`${numero(r.caixas)} ${r.caixas === 1 ? "caixa" : "caixas"}`, [`Cobrem ${numero(r.caixas * caixa)} m². Você precisa de ${numero(r.necessaria)} m² com a sobra.`, preco > 0 ? `Custo: ${reais(r.caixas * preco)}.` : ""]);
+});
+</script>
+</body>
+</html>

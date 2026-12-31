@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escrever a ata de reunião</title>
+<link rel="stylesheet" href="../comum/estilo.css">
+</head>
+<body>
+<header>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Escrever a ata de reunião</h1>
+<p>Registre o que foi decidido e quem faz o quê até quando.</p>
+</header>
+<main>
+<div class="campos">
+<label>Assunto<input id="assunto" autocomplete="off"></label>
+<label>Data<input id="data" type="date"></label>
+</div>
+<label>Participantes<textarea id="participantes" rows="2"></textarea></label><br>
+<label>O que foi decidido<textarea id="decisoes" rows="4"></textarea></label>
+<h2>Pendências</h2>
+<div id="itens"></div>
+<div class="botoes"><button id="mais" class="leve">Adicionar pendência</button></div>
+<div class="botoes"><button id="copiar">Copiar ata</button><button id="imprimir" class="leve">Imprimir ou salvar em PDF</button><button id="outra" class="leve">Começar outra ata</button></div>
+<div id="resposta" role="status"></div>
+</main>
+<section id="folha"></section>
+<script src="../comum/calculos.js"></script>
+<script src="../comum/tela.js"></script>
+<script>
+const CAMPOS = ["assunto", "data", "participantes", "decisoes"];
+function adicionar(p = {}) {
+  const bloco = novo("div", "", { class: "item" }), campos = novo("div", "", { class: "campos" });
+  for (const [c, nome, tipo] of [["oque", "O que fazer", "text"], ["quem", "Quem faz", "text"], ["ate", "Até quando", "date"]]) {
+    const l = novo("label", nome, c === "oque" ? { class: "largo" } : {}), e = novo("input", "", { "data-c": c, type: tipo, autocomplete: "off" });
+    e.value = p[c] || "";
+    l.append(e);
+    campos.append(l);
+  }
+  const tirar = novo("button", "Tirar pendência", { class: "tirar" });
+  tirar.onclick = () => { bloco.remove(); salvar(); };
+  bloco.append(campos, tirar);
+  $("itens").append(bloco);
+  return bloco;
+}
+function ler() {
+  const ata = Object.fromEntries(CAMPOS.map((c) => [c, $(c).value.trim()]));
+  ata.pendencias = [...document.querySelectorAll(".item")].map((b) => Object.fromEntries([...b.querySelectorAll("input")].map((e) => [e.dataset.c, e.value.trim()]))).filter((p) => p.oque || p.quem || p.ate);
+  return ata;
+}
+function salvar() {
+  orientar(guardar("ata-de-reuniao", [ler()]) ? "O rascunho fica guardado neste navegador enquanto você escreve." : "Este navegador não deixou guardar o rascunho. Copie a ata antes de fechar a página.");
+}
+function ataPronta() {
+  const a = ler();
+  if (!a.assunto || !a.data) { orientar("Preencha o assunto e a data."); return null; }
+  const pendencias = a.pendencias.map((p, i) => `${i + 1}. ${p.oque || "(sem descrição)"}${p.quem ? `. Responsável: ${p.quem}` : ""}${p.ate ? `. Até ${dataBR(p.ate)}` : ""}`).join("\n");
+  return [`Ata: ${a.assunto}, ${dataBR(a.data)}`, [["Participantes", a.participantes], ["Decisões", a.decisoes], ["Pendências", pendencias]]];
+}
+function abrir(a) {
+  CAMPOS.forEach((c) => ($(c).value = a[c] || ""));
+  $("itens").replaceChildren();
+  (a.pendencias?.length ? a.pendencias : [{}]).forEach(adicionar);
+}
+$("mais").onclick = () => adicionar().querySelector("input").focus();
+$("copiar").onclick = () => { const a = ataPronta(); if (a) copiar(folhaEmTexto(...a), $("copiar")); };
+$("imprimir").onclick = () => { const a = ataPronta(); if (a) { montarFolha(...a); print(); } };
+// Pede um segundo toque para não apagar o rascunho sem querer.
+$("outra").onclick = () => {
+  if ($("outra").textContent === "Começar outra ata") return void ($("outra").textContent = "Apagar esta e começar outra?");
+  $("outra").textContent = "Começar outra ata";
+  abrir({ data: hojeISO() });
+  salvar();
+};
+abrir(recuperar("ata-de-reuniao")[0] || { data: hojeISO() });
+document.querySelector("main").addEventListener("input", salvar);
+salvar();
+</script>
+</body>
+</html>
