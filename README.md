@@ -30,3 +30,5 @@ As contas ficam em `comum/calculos.js`, separadas da tela. Para rodar os testes,
 ## Licença
 
 Você pode usar, copiar, mudar e distribuir estes códigos de graça, desde que mantenha o aviso da [licença MIT](LICENSE).
+
+As fontes Gabarito e Atkinson Hyperlegible Next seguem a licença OFL, que está em `comum/marca`. O nome e o logo da Roboplan não entram na licença MIT.
