@@ -39,10 +39,10 @@ Veja também os códigos de uso geral no repositório [dia-a-dia](https://github
 
 ## Para quem programa
 
-As contas ficam em `comum/calculos.js`, `comum/medicao.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/medicao.test.js testes/sienge.test.js`, `python testes/test_sienge_api.py` e `python testes/test_conferir_medicoes.py`.
+As contas ficam em `comum/calculos.js`, `comum/medicao.js`, `comum/inicio.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/medicao.test.js testes/inicio.test.js testes/sienge.test.js`, `python testes/test_sienge_api.py` e `python testes/test_conferir_medicoes.py`.
 
 ## Licença
 
 Você pode usar, copiar, mudar e distribuir estes códigos de graça, desde que mantenha o aviso da [licença MIT](LICENSE).
 
-As fontes Gabarito e Atkinson Hyperlegible Next seguem a licença OFL, que está em `comum/marca`. O nome e o logo da Roboplan não entram na licença MIT.
+As fontes Gabarito, Atkinson Hyperlegible Next e Libre Caslon Condensed seguem a licença OFL, que está em `comum/marca`. O nome e o logo da Roboplan não entram na licença MIT.

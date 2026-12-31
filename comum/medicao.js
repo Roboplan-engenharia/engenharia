@@ -57,14 +57,18 @@
     return m.fim < m.inicio ? "O fim do período está antes do início." : "";
   }
 
-  // Quanto do contrato já foi feito, em % do valor, com a medição atual. Null se faltar algum dado.
+  // Quanto dos contratos já foi feito, em % do valor, com a medição atual. Null se faltar algum dado.
   // O que passou do contrato num serviço não compensa o que falta em outro. Só chega a 100 quando tudo terminou.
-  function andamento(m) {
+  function andamento(...contratos) {
+    const partes = contratos.map(emValor).filter(Boolean), soma = (c) => partes.reduce((s, p) => s + p[c], 0);
+    return partes.length ? Math.min(Math.round((soma("feito") / soma("total")) * 100), partes.every((p) => p.completo) ? 100 : 99) : null;
+  }
+  function emValor(m) {
     const { itens } = calcularMedicao({ ...m, retencao: "", descontos: "" });
     const total = itens?.reduce((s, i) => s + i.contratado * i.preco, 0);
     if (!total) return null;
     const feito = itens.reduce((s, i) => s + Math.min(i.contratado, i.anterior + i.atual) * i.preco, 0);
-    return Math.min(Math.round((feito / total) * 100), itens.every((i) => i.contratado - i.anterior - i.atual < 1e-9) ? 100 : 99);
+    return { total, feito, completo: itens.every((i) => i.contratado - i.anterior - i.atual < 1e-9) };
   }
 
   // Quem fecha o mês inteiro mede o mês seguinte inteiro. Em outros períodos, a pessoa informa o fim.

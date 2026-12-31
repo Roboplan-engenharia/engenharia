@@ -22,8 +22,8 @@
 <label>Responsável<input id="responsavel" autocomplete="off"></label>
 </div>
 <div class="campos">
-<label>Tempo de manhã<select id="manha"><option>Sol</option><option>Nublado</option><option>Chuva</option><option>Chuva forte, serviço parado</option></select></label>
-<label>Tempo à tarde<select id="tarde"><option>Sol</option><option>Nublado</option><option>Chuva</option><option>Chuva forte, serviço parado</option></select></label>
+<label>Tempo de manhã<select id="manha"><option value="">Escolha</option><option>Sol</option><option>Nublado</option><option>Chuva</option><option>Chuva forte, serviço parado</option></select></label>
+<label>Tempo à tarde<select id="tarde"><option value="">Escolha</option><option>Sol</option><option>Nublado</option><option>Chuva</option><option>Chuva forte, serviço parado</option></select></label>
 </div>
 <label>Equipe<textarea id="equipe" rows="3" placeholder="4 pedreiros, 6 serventes, 1 mestre"></textarea></label><br>
 <label>Serviços do dia<textarea id="servicos" rows="4" placeholder="Alvenaria do 3º pavimento, bloco A"></textarea></label><br>
@@ -52,7 +52,7 @@ let base = {}; // como o diário da tela estava quando foi aberto ou salvo
 let guardados = []; // textos deixados de lado para abrir um diário que já existia
 const mudou = () => !igual(atual(), base);
 const titulo = (d) => `Diário de obra: ${d.obra}, ${dataBR(d.data)}`;
-const secoes = (d) => [["Tempo", `Manhã: ${d.manha}\nTarde: ${d.tarde}`], ["Equipe", d.equipe], ["Serviços do dia", d.servicos], ["Materiais e equipamentos", d.materiais], ["Ocorrências", d.ocorrencias || "Sem ocorrências."], ["Responsável", d.responsavel]];
+const secoes = (d) => [["Tempo", `Manhã: ${d.manha || "não informado"}\nTarde: ${d.tarde || "não informado"}`], ["Equipe", d.equipe], ["Serviços do dia", d.servicos], ["Materiais e equipamentos", d.materiais], ["Ocorrências", d.ocorrencias || "Sem ocorrências."], ["Responsável", d.responsavel]];
 function avisar(texto, escolhas = []) {
   orientar(texto);
   $("escolhas").replaceChildren(...escolhas.map(([nome, acao]) => {
@@ -157,7 +157,7 @@ document.querySelector("main").addEventListener("input", () => {
 $("salvar").onclick = () => salvar();
 $("copiar").onclick = () => { const d = completo(); if (d) copiar(folhaEmTexto(titulo(d), secoes(d)), $("copiar")); };
 $("imprimir").onclick = () => { const d = completo(); if (d) { montarFolha(titulo(d), secoes(d)); print(); } };
-const emBranco = () => ({ data: hojeISO(), manha: "Sol", tarde: "Sol" });
+const emBranco = () => ({ data: hojeISO() });
 $("novo-diario").onclick = () => trocar(() => {
   const { obra, responsavel, equipe } = atual(), d = { ...emBranco(), obra, responsavel, equipe };
   preencher(d, d);
@@ -169,6 +169,22 @@ if (rascunho && !igual(rascunho.campos, rascunho.base)) {
   preencher(rascunho.campos, rascunho.base);
   avisar("Este é o rascunho que você não tinha salvado.");
 } else preencher(emBranco(), emBranco());
+// O tempo escolhido na tela principal vem no endereço e começa o diário de hoje.
+const escolhido = new URLSearchParams(location.hash.slice(1));
+const tempo = Object.fromEntries(["manha", "tarde"].map((c) => [c, escolhido.get(c)]).filter(([c, v]) => v && [...$(c).options].some((o) => o.value === v)));
+if (Object.keys(tempo).length) {
+  history.replaceState(null, "", location.pathname + location.search);
+  const daTela = atual(), escrevendo = mudou(), [ultimo] = salvos().filter((d) => d.data <= hojeISO()).sort((a, b) => b.data.localeCompare(a.data));
+  if (escrevendo && daTela.data === hojeISO()) {
+    preencher({ ...daTela, ...tempo }, base);
+    avisar("O tempo entrou no rascunho de hoje. Toque em Salvar diário quando terminar.");
+  } else {
+    if (escrevendo) guardados.push(daTela);
+    const { obra = "", responsavel = "", equipe = "" } = ultimo || {};
+    preencher({ ...emBranco(), obra, responsavel, equipe, ...tempo }, emBranco());
+    avisar("Diário de hoje começado." + (ultimo ? " Trouxe a obra, o responsável e a equipe do último diário: confira." : "") + (escrevendo ? " O texto que você não tinha salvado está guardado logo abaixo." : ""));
+  }
+}
 listar();
 </script>
 </body>

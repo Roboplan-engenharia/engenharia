@@ -5,32 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roboplan Engenharia</title>
 <link rel="icon" href="comum/marca/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0c4a3e">
-<link rel="stylesheet" href="comum/estilo.css?v=2">
+<meta name="theme-color" content="#e6ece8">
+<link rel="stylesheet" href="comum/inicio.css?v=1">
 </head>
 <body>
-<header class="inicio">
-<a class="marca" href="index.html"><img src="comum/marca/roboplan-branco.svg" alt="Roboplan, página inicial" width="591" height="115"></a>
-<h1>O que você precisa resolver agora?</h1>
-<p>Funciona sem instalar nada e sem cadastro. O que você digita fica no seu aparelho.</p>
+<svg hidden><symbol id="i-casa" viewBox="0 0 20 20"><path d="M3 9 10 3l7 6v8h-5v-5H8v5H3z"/></symbol><symbol id="i-diario" viewBox="0 0 20 20"><path d="M5 2.5h10v15H5zM8 6.5h4M8 10h4M8 13.5h2"/></symbol><symbol id="i-medir" viewBox="0 0 20 20"><path d="M2.5 13.5l11-11 4 4-11 11zM6 10l1.5 1.5M9 7l2 2M12 4l1.5 1.5"/></symbol><symbol id="i-ata" viewBox="0 0 20 20"><path d="M7.5 5h9M7.5 10h9M7.5 15h9M3 5l.8.8L5.2 4M3 10l.8.8L5.2 9M3 15l.8.8 1.4-1.8"/></symbol><symbol id="i-prazo" viewBox="0 0 20 20"><path d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M10 6v4l3 2"/></symbol><symbol id="i-concreto" viewBox="0 0 20 20"><path d="M10 2.5l6.5 3.5v8L10 17.5 3.5 14V6zM3.5 6 10 9.5 16.5 6M10 9.5v8"/></symbol><symbol id="i-piso" viewBox="0 0 20 20"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/></symbol><symbol id="i-caminhao" viewBox="0 0 20 20"><path d="M1.5 5h10v9h-10zM11.5 8h4l3 3v3h-7M5 14.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2M14.5 14.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2"/></symbol><symbol id="i-contas" viewBox="0 0 20 20"><path d="M2.5 5h15v10.5h-15zM2.5 8.5h15M5.5 12.5h3"/></symbol><symbol id="i-comparar" viewBox="0 0 20 20"><path d="M4 7h11l-3-3M16 13H5l3 3"/></symbol><symbol id="i-resumo" viewBox="0 0 20 20"><path d="M2.5 4.5h15v11h-15zM3 5l7 6 7-6"/></symbol><symbol id="i-sol" viewBox="0 0 20 20"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M16 4l-1.4 1.4M5.4 14.6 4 16"/></symbol><symbol id="i-nuvem" viewBox="0 0 20 20"><path d="M6 15.5a3.7 3.7 0 0 1-.3-7.4 4.6 4.6 0 0 1 8.9 1.1 3.2 3.2 0 0 1-.4 6.3z"/></symbol><symbol id="i-chuva" viewBox="0 0 20 20"><path d="M6 12a3.5 3.5 0 0 1-.3-7 4.6 4.6 0 0 1 8.9 1 3 3 0 0 1-.4 6zM7 14.5l-1 3M10.5 14.5l-1 3M14 14.5l-1 3"/></symbol><symbol id="i-parado" viewBox="0 0 20 20"><path d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M4.8 15.2 15.2 4.8"/></symbol><symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h14"/></symbol><symbol id="i-fechar" viewBox="0 0 20 20"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></symbol></svg>
+<header>
+<img class="logo" src="comum/marca/roboplan.svg" alt="Roboplan" width="591" height="115">
+<button id="abrir-menu" type="button" aria-expanded="false" aria-controls="menu" hidden><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><span>Ferramentas</span></button>
 </header>
+<nav id="menu" class="cartao" aria-label="Ferramentas">
+<img class="logo" src="comum/marca/roboplan.svg" alt="" width="591" height="115">
+<a class="aqui" href="index.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg>Início</a>
+<h2>Obra</h2>
+<ul>
+<li><a href="paginas/diario-de-obra.html"><svg class="ic" aria-hidden="true"><use href="#i-diario"/></svg>Diário de obra</a></li>
+<li><a href="paginas/medicao-de-empreiteiro.html"><svg class="ic" aria-hidden="true"><use href="#i-medir"/></svg>Medição do empreiteiro</a></li>
+<li><a href="paginas/ata-de-reuniao.html"><svg class="ic" aria-hidden="true"><use href="#i-ata"/></svg>Ata de reunião</a></li>
+<li><a href="paginas/ritmo-do-servico.html"><svg class="ic" aria-hidden="true"><use href="#i-prazo"/></svg>Ritmo do serviço</a></li>
+</ul>
+<h2>Calcular</h2>
+<ul>
+<li><a href="paginas/volume-de-concreto.html"><svg class="ic" aria-hidden="true"><use href="#i-concreto"/></svg>Volume de concreto</a></li>
+<li><a href="paginas/piso-e-revestimento.html"><svg class="ic" aria-hidden="true"><use href="#i-piso"/></svg>Piso e revestimento</a></li>
+</ul>
+<h2>Sienge</h2>
+<ul>
+<li><a href="paginas/sienge-cobrar-entregas.html"><svg class="ic" aria-hidden="true"><use href="#i-caminhao"/></svg>Cobrar entregas</a></li>
+<li><a href="paginas/sienge-contas-a-pagar.html"><svg class="ic" aria-hidden="true"><use href="#i-contas"/></svg>Contas a pagar</a></li>
+<li><a href="paginas/sienge-comparar-relatorios.html"><svg class="ic" aria-hidden="true"><use href="#i-comparar"/></svg>Comparar relatórios</a></li>
+<li><a href="https://github.com/Roboplan-engenharia/engenharia/tree/main/sienge-api"><svg class="ic" aria-hidden="true"><use href="#i-resumo"/></svg>Resumo diário</a></li>
+</ul>
+</nav>
 <main>
-<h2>Obra e escritório</h2>
-<ul class="situacoes">
-<li><a href="paginas/diario-de-obra.html"><b>Preencher o diário de obra</b>Tempo, equipe, serviços e ocorrências, prontos para o grupo ou em PDF.</a></li>
-<li><a href="paginas/medicao-de-empreiteiro.html"><b>Fazer a medição do empreiteiro</b>Valor a pagar e saldo, com PDF para assinar. Guarda o contrato para o mês seguinte.</a></li>
-<li><a href="paginas/ritmo-do-servico.html"><b>Ver se o serviço termina no prazo</b>Ritmo atual, ritmo necessário e data prevista.</a></li>
-<li><a href="paginas/volume-de-concreto.html"><b>Calcular o volume de concreto</b>Volume com perda e número de caminhões.</a></li>
-<li><a href="paginas/piso-e-revestimento.html"><b>Calcular caixas de piso e revestimento</b>Quantas caixas comprar, com sobra para recortes.</a></li>
-<li><a href="paginas/ata-de-reuniao.html"><b>Escrever a ata de reunião</b>Decisões e pendências com responsável e prazo.</a></li>
+<h1 id="hoje">Início</h1>
+<section id="dia" class="cartao">
+<div class="cab"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-diario"/></svg></span><div><h2 id="dia-titulo">Como foi o dia na obra?</h2><p id="dia-sub">Toque no tempo e o diário de hoje já começa.</p></div></div>
+<div id="turnos">
+<fieldset><legend>Manhã</legend><button type="button" data-turno="manha" data-tempo="Sol" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sol"/></svg>Sol</button><button type="button" data-turno="manha" data-tempo="Nublado" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-nuvem"/></svg>Nublado</button><button type="button" data-turno="manha" data-tempo="Chuva" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-chuva"/></svg>Chuva</button><button type="button" data-turno="manha" data-tempo="Chuva forte, serviço parado" aria-pressed="false" aria-label="Parado: chuva forte, serviço parado"><svg class="ic" aria-hidden="true"><use href="#i-parado"/></svg>Parado</button></fieldset>
+<fieldset><legend>Tarde</legend><button type="button" data-turno="tarde" data-tempo="Sol" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sol"/></svg>Sol</button><button type="button" data-turno="tarde" data-tempo="Nublado" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-nuvem"/></svg>Nublado</button><button type="button" data-turno="tarde" data-tempo="Chuva" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-chuva"/></svg>Chuva</button><button type="button" data-turno="tarde" data-tempo="Chuva forte, serviço parado" aria-pressed="false" aria-label="Parado: chuva forte, serviço parado"><svg class="ic" aria-hidden="true"><use href="#i-parado"/></svg>Parado</button></fieldset>
+</div>
+<p id="dia-escolha" role="status"></p>
+<a id="dia-ir" class="ver" href="paginas/diario-de-obra.html" hidden>Continuar o diário</a>
+</section>
+<section id="numeros" class="cartao" aria-label="Resumo" hidden></section>
+<div id="dois">
+<section id="prazo" class="cartao" hidden>
+<div class="cab"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-prazo"/></svg></span><div><h2 id="prazo-titulo"></h2><p id="prazo-sub"></p></div></div>
+<p id="prazo-dias" class="grande"></p>
+<p id="prazo-valor" class="forte"></p>
+<div id="prazo-barra"></div>
+<a id="prazo-ir" class="botao" href="paginas/medicao-de-empreiteiro.html#medir">Continuar a medição</a>
+</section>
+<section id="pendencias" class="cartao" hidden>
+<div class="cab"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-ata"/></svg></span><div><h2 id="pendencias-titulo">Para resolver</h2><p id="pendencias-sub"></p></div></div>
+<ul id="pendencias-lista"></ul>
+<a class="ver" href="paginas/ata-de-reuniao.html">Abrir a ata</a>
+</section>
+</div>
+<section id="contratos" class="cartao" hidden>
+<div class="cab"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-medir"/></svg></span><div><h2 id="contratos-titulo">Contratos</h2><p id="contratos-sub"></p></div></div>
+<ul id="contratos-lista"></ul>
+<a id="contratos-todos" class="ver" href="paginas/medicao-de-empreiteiro.html#contratos" hidden>Ver todos os contratos</a>
+</section>
+<section id="passos" class="cartao" hidden>
+<div class="cab"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg></span><div><h2 id="passos-titulo">Comece por aqui</h2><p id="passos-sub">Esta tela se completa conforme você usa.</p></div></div>
+<ul>
+<li id="passo-contrato"><a href="paginas/medicao-de-empreiteiro.html"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-medir"/></svg></span><span>Cadastre um empreiteiro<small>O valor a pagar e os dias até fechar aparecem aqui.</small></span></a></li>
+<li id="passo-diario"><a href="paginas/diario-de-obra.html"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-diario"/></svg></span><span>Salve o primeiro diário<small>Os diários do mês ficam contados aqui.</small></span></a></li>
+<li id="passo-ata"><a href="paginas/ata-de-reuniao.html"><span class="bola"><svg class="ic" aria-hidden="true"><use href="#i-ata"/></svg></span><span>Escreva uma ata<small>As pendências e os prazos vêm para esta tela.</small></span></a></li>
 </ul>
-<h2>Para quem usa o Sienge</h2>
-<ul class="situacoes">
-<li><a href="paginas/sienge-cobrar-entregas.html"><b>Cobrar entregas de material</b>Veja o que está atrasado e copie a mensagem de cada fornecedor.</a></li>
-<li><a href="paginas/sienge-contas-a-pagar.html"><b>Ver as contas a pagar da semana</b>Total por dia, credor e obra, com o que já venceu.</a></li>
-<li><a href="paginas/sienge-comparar-relatorios.html"><b>Ver o que mudou entre dois relatórios</b>O que entrou, o que saiu e o que mudou de valor ou data.</a></li>
-<li><a href="https://github.com/Roboplan-engenharia/engenharia/tree/main/sienge-api"><b>Receber um resumo do Sienge todo dia</b>Programa em Python para quem tem acesso à API do Sienge.</a></li>
-</ul>
+</section>
+<p class="nota">Tudo fica guardado só neste aparelho. Sem cadastro.</p>
 </main>
+<script src="comum/calculos.js?v=5"></script>
+<script src="comum/medicao.js?v=3"></script>
+<script src="comum/tela.js?v=2"></script>
+<script src="comum/inicio.js?v=1"></script>
+<script src="comum/inicio-tela.js?v=1"></script>
 </body>
 </html>
