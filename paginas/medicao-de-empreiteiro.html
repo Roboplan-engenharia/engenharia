@@ -221,7 +221,7 @@ function listar() {
   }));
 }
 function trocar(id) {
-  if (id === contrato.id) return ir(Medicao.andamento(contrato) !== null ? "medir" : "dados");
+  if (id === contrato.id) return emConflito() || ir(Medicao.andamento(contrato) !== null ? "medir" : "dados");
   if (!salvar()) return naoGuardou();
   const c = guardadosAgora().find((x) => x.id === id);
   mostrar(c || Medicao.novoContrato());

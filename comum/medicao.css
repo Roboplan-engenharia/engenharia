@@ -20,6 +20,10 @@
 .voltar a:first-child::before { content: ""; flex: none; width: .55rem; height: .55rem; margin-left: .2rem; border: solid var(--verde); border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
 .voltar a + a { flex: none; }
 
+/* Sempre à vista enquanto o navegador não guardar, mesmo com a página rolada. */
+#sem-guardar { position: sticky; top: 0; z-index: 1; margin: 0 -1.5rem; padding: .6rem 1.5rem 0; border-radius: 0; border-bottom: 2px solid var(--verde); }
+html:has(#sem-guardar:not([hidden])) { scroll-padding-top: 11rem; }
+
 /* Contratos */
 #ver-contratos h1 { margin: 2.5rem 0 .75rem; }
 .contratos { list-style: none; margin: 0 0 1.5rem; padding: 0; }
@@ -47,10 +51,10 @@
 .legenda .ja, .barra .ja { background: var(--nevoa); }
 .legenda .agora, .barra .agora { background: var(--verde); }
 .titulos { display: none; }
-.servico { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--linha); font-family: var(--titulo); }
+.servico { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--linha); font-family: var(--titulo); }
 .servico .nome { font-size: 1.25rem; font-weight: 600; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
 .servico .nome small, .servico .so-largo { display: none; }
-.quanto { display: flex; align-items: center; gap: .3rem; width: 8.5rem; height: 3.25rem; padding: 0 .7rem; border: 2px solid var(--verde); border-radius: 8px; cursor: text; font-weight: 400; color: var(--apoio); }
+.quanto { display: flex; align-items: center; gap: .3rem; width: 8.5rem; max-width: 45vw; height: 3.25rem; padding: 0 .7rem; border: 2px solid var(--verde); border-radius: 8px; cursor: text; font-weight: 400; color: var(--apoio); }
 .quanto:has(input:placeholder-shown) { border-color: #556b62; }
 .quanto:focus-within { outline: 3px solid var(--verde); outline-offset: 2px; }
 .quanto input { min-width: 0; flex: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; outline: 0; text-align: right; font: 600 1.375rem/1.4 var(--titulo); color: var(--noite); }
@@ -72,7 +76,7 @@
 .rodape :focus-visible { outline-color: #fff; }
 
 /* Letra bem grande ou celular deitado: a barra não pode cobrir os campos. */
-@media (max-height: 30rem) { .rodape { position: static; } }
+@media (max-height: 30rem) { .servico { overflow-wrap: anywhere; } .servico .valor { max-width: 45vw; } .rodape { position: static; flex-wrap: wrap; } }
 
 /* Conferência */
 .nova #conferir-total { font-size: clamp(2.1rem, 13vw, 3.125rem); margin-top: 1.25rem; }
