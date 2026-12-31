@@ -1,3 +1,4 @@
+/* Ao mudar este arquivo ou os .js, aumente o ?v= nas páginas, para o navegador não usar a versão antiga. */
 /* Cores e fontes do manual da Roboplan. O laranja aparece uma vez por página: no botão principal. */
 @font-face { font-family: Gabarito; src: url(marca/Gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: Atkinson; src: url(marca/Atkinson.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }

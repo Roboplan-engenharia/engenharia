@@ -6,7 +6,7 @@
 <title>Calcular caixas de piso e revestimento</title>
 <link rel="icon" href="../comum/marca/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0c4a3e">
-<link rel="stylesheet" href="../comum/estilo.css">
+<link rel="stylesheet" href="../comum/estilo.css?v=2">
 </head>
 <body>
 <header>
@@ -25,8 +25,8 @@
 <div id="resposta" role="status"></div>
 <p class="nota">A área por caixa vem escrita na embalagem. Assentamento na diagonal e peças grandes costumam pedir uma sobra maior.</p>
 </main>
-<script src="../comum/calculos.js"></script>
-<script src="../comum/tela.js"></script>
+<script src="../comum/calculos.js?v=2"></script>
+<script src="../comum/tela.js?v=2"></script>
 <script>
 aoMudar(() => {
   const area = lerCampo("area"), caixa = lerCampo("caixa"), perda = $("perda").value.trim() ? lerCampo("perda") : 0, preco = lerCampo("preco");
