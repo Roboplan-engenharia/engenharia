@@ -4,11 +4,11 @@ Páginas simples para o dia a dia da obra e do escritório. Abrem no navegador, 
 
 ## Como usar
 
-1. Nesta página do GitHub, clique em **Code** e depois em **Download ZIP**.
-2. Extraia o arquivo ZIP numa pasta.
-3. Abra o arquivo `index.html` com dois cliques.
+**Pelo link, no computador ou no celular:** https://roboplan-engenharia.github.io/engenharia/
 
-As páginas funcionam sem internet. O que você digita fica no seu aparelho.
+**Sem internet:** clique em **Code** e depois em **Download ZIP**, extraia o arquivo numa pasta e abra o `index.html` com dois cliques.
+
+O que você digita fica no seu aparelho.
 
 | Página | Para que serve |
 | --- | --- |
@@ -20,6 +20,8 @@ As páginas funcionam sem internet. O que você digita fica no seu aparelho.
 | [Escrever a ata de reunião](paginas/ata-de-reuniao.html) | Decisões e pendências com responsável e prazo. |
 
 Confira os resultados antes de usar em contrato, compra ou concretagem.
+
+Veja também os códigos de uso geral no repositório [dia-a-dia](https://github.com/Roboplan-engenharia/dia-a-dia).
 
 ## Para quem programa
 
