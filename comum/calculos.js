@@ -80,17 +80,18 @@
     return Number((produto * 2n + divisor) / (divisor * 2n));
   }
 
-  // itens: [{contratado, anterior, atual, preco}], sem negativos. Retenção em %.
-  function medir(itens, retencao) {
+  // itens: [{contratado, anterior, atual, preco}], sem negativos. Retenção em %, descontos em reais.
+  function medir(itens, retencao, descontos = 0) {
     const emCentavos = itens.map((i) => centavos(i.atual, i.preco));
     const bruto = emCentavos.reduce((s, v) => s + v, 0);
     const retido = centavos(bruto, retencao, 0.0001); // 0,01 dos centavos e 0,01 da porcentagem
+    const descontado = centavos(descontos);
     const linhas = itens.map((i, k) => ({
       valor: emCentavos[k] / 100,
-      saldo: i.contratado - i.anterior - i.atual,
+      saldo: Math.round((i.contratado - i.anterior - i.atual) * 1e6) / 1e6 + 0, // sem sobra do ponto flutuante nem "-0"
       acumulado: (i.anterior + i.atual) / i.contratado,
     }));
-    return { linhas, bruto: bruto / 100, retido: retido / 100, liquido: (bruto - retido) / 100 };
+    return { linhas, bruto: bruto / 100, retido: retido / 100, descontos: descontado / 100, liquido: (bruto - retido - descontado) / 100 };
   }
 
   function caixasDePiso(area, perda, areaCaixa) {

@@ -13,7 +13,7 @@ O que você digita fica no seu aparelho.
 | Página | Para que serve |
 | --- | --- |
 | [Preencher o diário de obra](paginas/diario-de-obra.html) | Tempo, equipe, serviços e ocorrências, prontos para o grupo ou em PDF. |
-| [Fazer a medição do empreiteiro](paginas/medicao-de-empreiteiro.html) | Valor a pagar, retenção e saldo do contrato. |
+| [Fazer a medição do empreiteiro](paginas/medicao-de-empreiteiro.html) | Valor a pagar e saldo, com PDF para assinar. Guarda o contrato para o mês seguinte. |
 | [Ver se o serviço termina no prazo](paginas/ritmo-do-servico.html) | Ritmo atual, ritmo necessário e data prevista. |
 | [Calcular o volume de concreto](paginas/volume-de-concreto.html) | Volume com perda e número de caminhões. |
 | [Calcular caixas de piso e revestimento](paginas/piso-e-revestimento.html) | Quantas caixas comprar, com sobra para recortes. |
@@ -38,7 +38,7 @@ Veja também os códigos de uso geral no repositório [dia-a-dia](https://github
 
 ## Para quem programa
 
-As contas ficam em `comum/calculos.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/sienge.test.js` e `python testes/test_sienge_api.py`.
+As contas ficam em `comum/calculos.js`, `comum/medicao.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/medicao.test.js testes/sienge.test.js` e `python testes/test_sienge_api.py`.
 
 ## Licença
 
