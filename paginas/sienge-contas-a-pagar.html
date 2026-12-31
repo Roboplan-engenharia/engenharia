@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ver as contas a pagar da semana</title>
+<link rel="icon" href="../comum/marca/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0c4a3e">
+<link rel="stylesheet" href="../comum/estilo.css?v=3">
+</head>
+<body>
+<header>
+<a class="marca" href="../index.html"><img src="../comum/marca/roboplan-branco.svg" alt="Roboplan, página inicial" width="591" height="115"></a>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Ver as contas a pagar da semana</h1>
+<p>Abra o relatório de contas a pagar do Sienge e veja o que venceu e o que vence nos próximos dias.</p>
+</header>
+<main>
+<details><summary>Como tirar o relatório do Sienge</summary>
+<ol><li>Abra Financeiro, Contas a Pagar, Relatórios Configuráveis, Contas a Pagar.</li>
+<li>Escolha o período. Comece antes de hoje para pegar também o que já venceu.</li>
+<li>Clique em Visualizar e depois em Exportar dados.</li>
+<li>Selecione credor, vencimento, valor, título e obra, com o separador ponto e vírgula.</li></ol></details>
+<div class="campos"><label>Relatório do Sienge (.xlsx ou .csv)<input type="file" id="arquivo" accept=".xlsx,.csv,.txt"></label>
+<label>Próximos dias<input id="dias" inputmode="numeric" autocomplete="off" value="7"></label></div>
+<div class="botoes"><button id="exemplo" class="leve">Ver com um exemplo</button></div>
+<details id="colunas" hidden></details>
+<div id="resposta" role="status"></div>
+<div class="botoes"><button id="copiar">Copiar resumo</button><button id="baixar" class="leve">Baixar em planilha</button></div>
+<div id="lista"></div>
+<p class="nota">O arquivo é lido no seu aparelho e não vai para a internet. Página independente, sem vínculo com o Sienge.</p>
+</main>
+<script src="../comum/calculos.js?v=3"></script>
+<script src="../comum/tela.js?v=3"></script>
+<script src="../comum/planilha.js?v=3"></script>
+<script src="../comum/sienge.js?v=3"></script>
+<script src="../comum/sienge-tela.js?v=3"></script>
+<script>
+let ler = null, planilha = null, resumo = "";
+function calcular() {
+  planilha = null;
+  $("baixar").disabled = $("copiar").disabled = true;
+  $("lista").replaceChildren();
+  if (!ler) return orientar("Escolha o relatório exportado do Sienge.");
+  const { registros, faltam } = ler(), dias = lerDias();
+  if (faltam.length) return pedirColunas(faltam);
+  if (dias === null) return orientar("Escreva os dias só com números, como 7.");
+  const c = contasDaSemana(registros, hojeDaConta(), dias), perdidas = c.fora.semData + c.fora.semValor;
+  const contas = (l) => quantos(l.length, "parcela", "parcelas");
+  responder(reais(c.totalProximo), [`${contas(c.proximas)} com vencimento de hoje até ${dataBR(c.ate)}.`,
+    c.vencidas.length ? `Já venceram: ${reais(c.totalVencido)}, em ${contas(c.vencidas)}.` : "Nenhuma parcela vencida no relatório.",
+    c.depois ? `${quantos(c.depois, "parcela vence", "parcelas vencem")} depois disso.` : "",
+    perdidas ? `Atenção: ${quantos(perdidas, "linha ficou", "linhas ficaram")} fora da soma porque a data ou o valor não foi entendido.` : "", avisoDoExemplo()]);
+  const todas = [...c.vencidas, ...c.proximas];
+  if (!todas.length) return;
+  const l = $("lista");
+  if (c.dias.length) l.append(tabela("Por dia", ["Vencimento", "Parcelas", "Total"], c.dias.map((d) => [dataBR(d.dia), d.quantas, reais(d.total)]), true));
+  l.append(tabela("Maiores credores", ["Credor", "Parcelas", "Total"], c.credores.slice(0, 10).map((x) => [x.nome, x.quantas, reais(x.total)]), true));
+  if (c.obras.some((o) => o.nome !== "Sem obra")) l.append(tabela("Por obra", ["Obra", "Parcelas", "Total"], c.obras.map((x) => [x.nome, x.quantas, reais(x.total)]), true));
+  if (c.vencidas.length) l.append(tabela("Vencidas", ["Vencimento", "Credor", "Título", "Valor"], c.vencidas.map((i) => [dataBR(i.vencimento), i.credor, i.titulo ?? "", reais(i.valor)]), true));
+  resumo = [`*Contas a pagar até ${dataBR(c.ate)}*`, `Total: ${reais(c.totalProximo)} (${contas(c.proximas)})`, c.vencidas.length ? `Vencidas: ${reais(c.totalVencido)} (${contas(c.vencidas)})` : "", "", ...c.dias.map((d) => `${dataBR(d.dia)}: ${reais(d.total)}`)].filter((x, i) => x || i === 3).join("\n");
+  planilha = [["Situação", "Vencimento", "Credor", "Título", "Obra", "Valor"], ...todas.map((i) => [i.vencimento < hojeDaConta() ? "Vencida" : "A vencer", dataBR(i.vencimento), i.credor, i.titulo ?? "", i.obra ?? "", i.valor.toFixed(2).replace(".", ",")])];
+  $("baixar").disabled = $("copiar").disabled = false;
+}
+ligarArquivo("arquivo", "exemplo", "contas-a-pagar.csv", (linhas) => {
+  ler = linhas && montarColunas(linhas, COLUNAS_CONTAS, calcular);
+  $("colunas").hidden = !linhas;
+  calcular();
+});
+$("dias").addEventListener("input", calcular);
+$("copiar").onclick = () => copiar(resumo, $("copiar"));
+$("baixar").onclick = () => baixarCSV("contas-a-pagar-da-semana.csv", planilha);
+calcular();
+</script>
+</body>
+</html>

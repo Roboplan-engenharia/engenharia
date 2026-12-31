@@ -1,2 +1,5 @@
 __pycache__/
 .DS_Store
+sienge-api/config.ini
+sienge-api/nomes-guardados.json
+sienge-api/resumo-*.html

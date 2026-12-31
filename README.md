@@ -19,13 +19,26 @@ O que você digita fica no seu aparelho.
 | [Calcular caixas de piso e revestimento](paginas/piso-e-revestimento.html) | Quantas caixas comprar, com sobra para recortes. |
 | [Escrever a ata de reunião](paginas/ata-de-reuniao.html) | Decisões e pendências com responsável e prazo. |
 
+### Para quem usa o Sienge
+
+Exporte o relatório do Sienge em Excel ou CSV e abra na página. Não precisa de senha nem de API, e o arquivo não sai do seu aparelho.
+
+| Automação | Para que serve |
+| --- | --- |
+| [Cobrar entregas de material](paginas/sienge-cobrar-entregas.html) | Entregas atrasadas e próximas, com a mensagem pronta para cada fornecedor. |
+| [Ver as contas a pagar da semana](paginas/sienge-contas-a-pagar.html) | Total por dia, credor e obra, com o que já venceu. |
+| [Ver o que mudou entre dois relatórios](paginas/sienge-comparar-relatorios.html) | O que entrou, o que saiu e o que mudou de valor ou data. |
+| [Receber um resumo do Sienge todo dia](sienge-api/LEIA-ME.md) | Programa em Python que usa a API do Sienge, só para consulta. |
+
+A pasta `exemplos-sienge` tem relatórios inventados para testar. Projeto independente, sem vínculo com o Sienge.
+
 Confira os resultados antes de usar em contrato, compra ou concretagem.
 
 Veja também os códigos de uso geral no repositório [dia-a-dia](https://github.com/Roboplan-engenharia/dia-a-dia).
 
 ## Para quem programa
 
-As contas ficam em `comum/calculos.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js`.
+As contas ficam em `comum/calculos.js` e `comum/sienge.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js testes/sienge.test.js` e `python testes/test_sienge_api.py`.
 
 ## Licença
 

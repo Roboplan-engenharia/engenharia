@@ -1,0 +1,9 @@
+﻿Número do Pedido;Data do Pedido;Obra;Fornecedor;Status de Autorização;Descrição do Insumo;Símbolo da Unidade Medida;Status Entrega;Data Prevista;Quantidade Pendente
+1012;20/12/2026;Residencial Exemplo;Cimentos Fictícios Ltda;Autorizado;Cimento CP II;sc;Pendente;05/01/2027;200
+1015;22/12/2026;Residencial Exemplo;Aço Inventado S.A.;Autorizado;Aço CA-50 10 mm;kg;Parcialmente entregue;11/01/2027;1500,5
+1015;22/12/2026;Residencial Exemplo;Aço Inventado S.A.;Autorizado;Arame recozido;kg;Pendente;18/01/2027;60
+1018;04/01/2027;Galpão Modelo;Blocos Exemplo;Autorizado;Bloco cerâmico 14x19x39;un;Pendente;14/01/2027;4800
+1020;06/01/2027;Galpão Modelo;Concreteira Modelo;Autorizado;Concreto fck 30 MPa;m³;Pendente;20/01/2027;42
+1021;07/01/2027;Residencial Exemplo;Tintas de Teste;Não autorizado;Tinta acrílica;L;Pendente;12/01/2027;90
+1009;10/12/2026;Residencial Exemplo;Blocos Exemplo;Autorizado;Canaleta 14x19x19;un;Totalmente entregue;28/12/2026;0
+1025;11/01/2027;Galpão Modelo;Cimentos Fictícios Ltda;Autorizado;Argamassa colante AC III;sc;Pendente;10/02/2027;300

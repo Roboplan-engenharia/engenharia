@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ver o que mudou entre dois relatórios</title>
+<link rel="icon" href="../comum/marca/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0c4a3e">
+<link rel="stylesheet" href="../comum/estilo.css?v=3">
+</head>
+<body>
+<header>
+<a class="marca" href="../index.html"><img src="../comum/marca/roboplan-branco.svg" alt="Roboplan, página inicial" width="591" height="115"></a>
+<a href="../index.html">Ver todos os códigos</a>
+<h1>Ver o que mudou entre dois relatórios</h1>
+<p>Tire o mesmo relatório do Sienge em dois dias e veja o que entrou, o que saiu e o que mudou.</p>
+</header>
+<main>
+<div class="campos"><label>Relatório antigo (.xlsx ou .csv)<input type="file" id="antes" accept=".xlsx,.csv,.txt"></label>
+<label>Relatório novo (.xlsx ou .csv)<input type="file" id="depois" accept=".xlsx,.csv,.txt"></label></div>
+<div class="botoes"><button id="exemplo" class="leve">Ver com um exemplo</button></div>
+<fieldset id="chaves" hidden><legend>O que identifica cada linha?</legend>
+<p class="nota">Marque o código ou o número que não muda, como título e parcela, ou pedido e item.</p><div id="opcoes"></div></fieldset>
+<div id="resposta" role="status"></div>
+<div class="botoes"><button id="baixar">Baixar diferenças em planilha</button></div>
+<div id="lista"></div>
+<p class="nota">O arquivo é lido no seu aparelho e não vai para a internet. Página independente, sem vínculo com o Sienge.</p>
+</main>
+<script src="../comum/calculos.js?v=3"></script>
+<script src="../comum/tela.js?v=3"></script>
+<script src="../comum/planilha.js?v=3"></script>
+<script src="../comum/sienge.js?v=3"></script>
+<script src="../comum/sienge-tela.js?v=3"></script>
+<script>
+let antes = null, depois = null, planilha = null;
+const LIMITE = 200;
+const mostrar = (v) => (lerData(v) ? dataBR(lerData(v)) : typeof v === "number" ? numero(v, 6) : String(v) || "vazio");
+function preparar() {
+  $("chaves").hidden = !(antes && depois);
+  $("opcoes").replaceChildren();
+  if (antes && depois) {
+    const { titulos } = compararRelatorios(antes, depois, []);
+    if (!titulos.length) $("chaves").hidden = true;
+    titulos.forEach((t) => {
+      const l = novo("label", "", { class: "marcar" }), c = novo("input", "", { type: "checkbox", value: t });
+      c.checked = /^(t[íi]tulo|parcela|n[úu]mero do pedido|n[úu]mero do item do pedido|n[ºo°]? ?entrega)$/i.test(t);
+      c.onchange = calcular;
+      l.append(c, document.createTextNode(t));
+      $("opcoes").append(l);
+    });
+  }
+  calcular();
+}
+function calcular() {
+  planilha = null;
+  $("baixar").disabled = true;
+  $("lista").replaceChildren();
+  if (!antes || !depois) return orientar("Escolha os dois relatórios.");
+  if ($("chaves").hidden) return orientar("Os dois relatórios não têm nenhuma coluna com o mesmo nome. Exporte os dois com as mesmas colunas.");
+  const chaves = [...document.querySelectorAll("#opcoes input:checked")].map((c) => c.value);
+  if (!chaves.length) return orientar("Marque pelo menos uma coluna que identifica cada linha.");
+  const r = compararRelatorios(antes, depois, chaves), total = r.novos.length + r.sairam.length + r.mudaram.length;
+  responder(total ? quantos(total, "diferença", "diferenças") : "Nada mudou", [`${quantos(r.novos.length, "linha nova", "linhas novas")}, ${quantos(r.sairam.length, "saiu", "saíram")}, ${quantos(r.mudaram.length, "mudou", "mudaram")} e ${quantos(r.iguais, "ficou igual", "ficaram iguais")}.`,
+    r.repetidas ? `Atenção: ${quantos(r.repetidas, "linha tem", "linhas têm")} a mesma identificação de outra e não ${r.repetidas === 1 ? "foi comparada" : "foram comparadas"}. Marque mais uma coluna para separar.` : ""]);
+  const mudancas = r.mudaram.flatMap((m) => m.campos.map((c) => [m.nome, c.campo, mostrar(c.antes), mostrar(c.depois)])), nome = chaves.join(" / ");
+  const por = (legenda, titulos, linhas) => {
+    if (!linhas.length) return;
+    $("lista").append(tabela(legenda, titulos, linhas.slice(0, LIMITE)));
+    if (linhas.length > LIMITE) $("lista").append(novo("p", `Mostrando ${LIMITE} de ${linhas.length}. A planilha traz todas.`, { class: "nota" }));
+  };
+  por("O que mudou", [nome, "Coluna", "Antes", "Agora"], mudancas);
+  por("Linhas novas", r.titulos, r.novos.map((n) => n.linha.map(mostrar)));
+  por("Linhas que saíram", r.titulos, r.sairam.map((n) => n.linha.map(mostrar)));
+  if (!total) return;
+  const juntar = (n) => r.titulos.map((t, i) => `${t}: ${mostrar(n.linha[i])}`).join(" | ");
+  planilha = [["Tipo", nome, "Coluna", "Antes", "Agora"], ...mudancas.map((m) => ["Mudou", ...m]), ...r.novos.map((n) => ["Nova", n.nome, "", "", juntar(n)]), ...r.sairam.map((n) => ["Saiu", n.nome, "", juntar(n), ""])];
+  $("baixar").disabled = false;
+}
+ligarArquivo("antes", null, null, (l) => { antes = l; preparar(); });
+ligarArquivo("depois", null, null, (l) => { depois = l; preparar(); });
+$("exemplo").onclick = async () => {
+  try {
+    const abrir = async (n) => { const r = await fetch(`../exemplos-sienge/${n}`); if (!r.ok) throw 0; return lerPlanilha(await r.arrayBuffer()); };
+    [antes, depois] = await Promise.all([abrir("contas-a-pagar.csv"), abrir("contas-a-pagar-depois.csv")]);
+    $("antes").value = $("depois").value = "";
+    preparar();
+  } catch { orientar("Para ver o exemplo, escolha contas-a-pagar.csv e contas-a-pagar-depois.csv, que estão na pasta exemplos-sienge."); }
+};
+$("baixar").onclick = () => baixarCSV("o-que-mudou.csv", planilha);
+calcular();
+</script>
+</body>
+</html>
