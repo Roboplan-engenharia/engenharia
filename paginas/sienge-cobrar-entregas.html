@@ -16,6 +16,7 @@
 <p>Abra a Relação de Pedidos do Sienge e receba a mensagem pronta para cada fornecedor.</p>
 </header>
 <main>
+<p class="orientacao"><b>Em teste: confira com o Sienge.</b> Esta página ainda não foi validada com um relatório real.</p>
 <details><summary>Como tirar o relatório do Sienge</summary>
 <ol><li>Abra Suprimentos, Compras, Relatórios, Pedidos de compra, Relação de Pedidos de Compra.</li>
 <li>Escolha a obra e o período e clique em Consultar.</li>
@@ -33,8 +34,8 @@
 <script src="../comum/calculos.js?v=3"></script>
 <script src="../comum/tela.js?v=3"></script>
 <script src="../comum/planilha.js?v=3"></script>
-<script src="../comum/sienge.js?v=3"></script>
-<script src="../comum/sienge-tela.js?v=3"></script>
+<script src="../comum/sienge.js?v=4"></script>
+<script src="../comum/sienge-tela.js?v=4"></script>
 <script>
 let ler = null, planilha = null;
 function calcular() {
@@ -42,12 +43,18 @@ function calcular() {
   $("baixar").disabled = true;
   $("lista").replaceChildren();
   if (!ler) return orientar("Escolha o relatório exportado do Sienge.");
-  const { registros, faltam } = ler(), dias = lerDias();
+  const { registros, faltam, nomeDe } = ler(), dias = lerDias();
   if (faltam.length) return pedirColunas(faltam);
   if (dias === null) return orientar("Escreva os dias só com números, como 7.");
   const r = entregasParaCobrar(registros, hojeDaConta(), dias);
+  const f = r.fora;
   const avisos = [
-    r.fora.naoAutorizados ? `${quantos(r.fora.naoAutorizados, "item de pedido não autorizado ficou", "itens de pedidos não autorizados ficaram")} de fora.` : "",
+    nomeDe("autorizacao") ? "" : "Atenção: o relatório está sem a coluna Status de Autorização. Pode haver pedido não autorizado nesta lista.",
+    f.naoAutorizados ? `${quantos(f.naoAutorizados, "linha ficou", "linhas ficaram")} de fora por não estar com o pedido autorizado. Status: ${f.status.slice(0, 5).join(", ")}${f.status.length > 5 ? " e outros" : ""}.` : "",
+    r.conferir ? `Atenção: ${quantos(r.conferir, "entrega com quantidade pendente aparece", "entregas com quantidade pendente aparecem")} no relatório com situação de cancelamento ou de entrega completa. Confira antes de cobrar.` : "",
+    f.semPendencia ? `${quantos(f.semPendencia, "linha", "linhas")} sem quantidade pendente.` : "",
+    f.depois ? `${quantos(f.depois, "entrega prevista", "entregas previstas")} para depois.` : "",
+    f.totais ? `${quantos(f.totais, "linha de total ou sem dados ficou", "linhas de total ou sem dados ficaram")} de fora.` : "",
     r.fora.semData + r.fora.semQuantidade ? `Atenção: ${quantos(r.fora.semData + r.fora.semQuantidade, "linha ficou", "linhas ficaram")} de fora porque a data ou a quantidade não foi entendida.` : ""];
   responder(r.atrasados ? quantos(r.atrasados, "entrega atrasada", "entregas atrasadas") : "Nenhuma entrega atrasada", [`${quantos(r.aVencer, "entrega chega", "entregas chegam")} até ${dataBR(somarDias(hojeDaConta(), dias))}.`, ...avisos, avisoDoExemplo()]);
   for (const f of r.fornecedores) {
@@ -55,12 +62,13 @@ function calcular() {
     copia.onclick = () => copiar(texto, copia);
     const botoes = novo("div", "", { class: "botoes" });
     botoes.append(copia);
-    bloco.append(novo("h2", f.nome), novo("p", texto, { class: "mensagem" }), botoes);
+    const conferir = f.itens.filter((i) => i.conferir).map((i) => novo("p", `Confira antes de enviar: no Sienge, o pedido ${i.pedido} (${i.insumo}) está como "${i.entrega}".`, { class: "aviso" }));
+    bloco.append(novo("h2", f.nome), novo("p", texto, { class: "mensagem" }), ...conferir, botoes);
     $("lista").append(bloco);
   }
   if (!r.fornecedores.length) return;
-  planilha = [["Fornecedor", "Pedido", "Insumo", "Quantidade pendente", "Unidade", "Obra", "Data prevista", "Dias de atraso"],
-    ...r.fornecedores.flatMap((f) => f.itens.map((i) => [f.nome, i.pedido, i.insumo, String(i.pendente).replace(".", ","), i.unidade ?? "", i.obra ?? "", dataBR(i.previsto), Math.max(0, i.atraso)]))];
+  planilha = [["Fornecedor", "Pedido", "Insumo", "Quantidade pendente", "Unidade", "Obra", "Data prevista", "Dias de atraso", "Situação no Sienge"],
+    ...r.fornecedores.flatMap((f) => f.itens.map((i) => [f.nome, i.pedido, i.insumo, String(i.pendente).replace(".", ","), i.unidade ?? "", i.obra ?? "", dataBR(i.previsto), Math.max(0, i.atraso), i.entrega ?? ""]))];
   $("baixar").disabled = false;
 }
 ligarArquivo("arquivo", "exemplo", "relacao-de-pedidos.xlsx", (linhas) => {

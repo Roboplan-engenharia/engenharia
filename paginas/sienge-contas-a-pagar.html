@@ -16,6 +16,7 @@
 <p>Abra o relatório de contas a pagar do Sienge e veja o que venceu e o que vence nos próximos dias.</p>
 </header>
 <main>
+<p class="orientacao"><b>Em teste: confira com o Sienge.</b> Esta página ainda não foi validada com um relatório real.</p>
 <details><summary>Como tirar o relatório do Sienge</summary>
 <ol><li>Abra Financeiro, Contas a Pagar, Relatórios Configuráveis, Contas a Pagar.</li>
 <li>Escolha o período. Comece antes de hoje para pegar também o que já venceu.</li>
@@ -33,8 +34,8 @@
 <script src="../comum/calculos.js?v=3"></script>
 <script src="../comum/tela.js?v=3"></script>
 <script src="../comum/planilha.js?v=3"></script>
-<script src="../comum/sienge.js?v=3"></script>
-<script src="../comum/sienge-tela.js?v=3"></script>
+<script src="../comum/sienge.js?v=4"></script>
+<script src="../comum/sienge-tela.js?v=4"></script>
 <script>
 let ler = null, planilha = null, resumo = "";
 function calcular() {
@@ -42,13 +43,16 @@ function calcular() {
   $("baixar").disabled = $("copiar").disabled = true;
   $("lista").replaceChildren();
   if (!ler) return orientar("Escolha o relatório exportado do Sienge.");
-  const { registros, faltam } = ler(), dias = lerDias();
+  const { registros, faltam, nomeDe, repetida } = ler(), dias = lerDias();
   if (faltam.length) return pedirColunas(faltam);
   if (dias === null) return orientar("Escreva os dias só com números, como 7.");
   const c = contasDaSemana(registros, hojeDaConta(), dias), perdidas = c.fora.semData + c.fora.semValor;
   const contas = (l) => quantos(l.length, "parcela", "parcelas");
   responder(reais(c.totalProximo), [`${contas(c.proximas)} com vencimento de hoje até ${dataBR(c.ate)}.`,
     c.vencidas.length ? `Já venceram: ${reais(c.totalVencido)}, em ${contas(c.vencidas)}.` : "Nenhuma parcela vencida no relatório.",
+    `Coluna somada: ${nomeDe("valor")}.${repetida("valor") ? " Atenção: o relatório tem outra coluna com este nome. Confira qual é a certa." : ""}`,
+    c.fora.totais.length ? `${quantos(c.fora.totais.length, "linha de total ficou", "linhas de total ficaram")} fora da soma: ${[...new Set(c.fora.totais)].slice(0, 3).join(", ")}${new Set(c.fora.totais).size > 3 ? " e outras" : ""}.` : "",
+    c.fora.zeradas ? `${quantos(c.fora.zeradas, "linha", "linhas")} com valor zero.` : "",
     c.depois ? `${quantos(c.depois, "parcela vence", "parcelas vencem")} depois disso.` : "",
     perdidas ? `Atenção: ${quantos(perdidas, "linha ficou", "linhas ficaram")} fora da soma porque a data ou o valor não foi entendido.` : "", avisoDoExemplo()]);
   const todas = [...c.vencidas, ...c.proximas];

@@ -31,12 +31,12 @@ function ligarArquivo(idCampo, idExemplo, exemplo, aoAbrir) {
 
 // Mostra qual coluna do relatório virou cada campo e deixa a pessoa trocar.
 function montarColunas(linhas, campos, aoTrocar) {
-  const r = reconhecerColunas(linhas, campos), titulos = linhas[r.linha] || [];
+  const r = reconhecerColunas(linhas, campos), titulos = linhas[r.linha] || [], nomes = nomearTitulos(titulos);
   const caixa = novo("div", "", { class: "campos" });
   const escolhas = campos.map((c) => {
     const rotulo = novo("label", c.nome + (c.obrigatorio ? "" : " (opcional)")), lista = novo("select");
     lista.append(novo("option", c.obrigatorio ? "Escolha a coluna" : "Não tem", { value: "" }));
-    titulos.forEach((t, i) => { if (t !== "") lista.append(novo("option", String(t), { value: i })); });
+    titulos.forEach((t, i) => { if (t !== "") lista.append(novo("option", nomes[i], { value: i })); });
     lista.value = r.colunas[c.id] ?? "";
     lista.onchange = aoTrocar;
     rotulo.append(lista);
@@ -49,7 +49,10 @@ function montarColunas(linhas, campos, aoTrocar) {
   return () => {
     const colunas = Object.fromEntries(escolhas.filter(([, l]) => l.value !== "").map(([c, l]) => [c.id, Number(l.value)]));
     const faltam = campos.filter((c) => c.obrigatorio && !(c.id in colunas)).map((c) => c.nome.toLowerCase());
-    return { registros: faltam.length ? [] : emObjetos(linhas, r.linha, colunas), faltam };
+    const nomeDe = (id) => (id in colunas ? nomes[colunas[id]] : "");
+    // Há outra coluna com o mesmo nome? Então a pessoa precisa conferir qual foi usada.
+    const repetida = (id) => id in colunas && titulos.filter((t) => String(t).trim() === String(titulos[colunas[id]]).trim()).length > 1;
+    return { registros: faltam.length ? [] : emObjetos(linhas, r.linha, colunas), faltam, nomeDe, repetida };
   };
 }
 const pedirColunas = (faltam) => orientar(`Falta dizer qual coluna do seu relatório é: ${faltam.join(", ")}. Escolha em "Conferir as colunas usadas".`);
