@@ -33,15 +33,16 @@ function irParaContrato(link, c) {
 
 function mostrarDia({ diarios, rascunho }) {
   const hoje = hojeISO(), salvo = diarios.obrasDeHoje, deHoje = rascunho?.data === hoje ? rascunho : null;
-  if (deHoje) escolha = { ...Object.fromEntries(["manha", "tarde"].filter((t) => deHoje[t]).map((t) => [t, deHoje[t]])), ...escolha };
+  // Vai para o diário só o que foi tocado aqui; o resto é o que já está no rascunho.
+  const tempo = { manha: escolha.manha || deHoje?.manha, tarde: escolha.tarde || deHoje?.tarde }, tocou = Object.keys(escolha).length > 0;
   $("dia-sub").textContent = salvo.length ? `Diário de hoje salvo: ${salvo.join(", ")}.` : deHoje ? "O diário de hoje já começou e ainda não foi salvo." : rascunho ? `O diário de ${curta(rascunho.data)} ficou sem salvar.` : "Toque no tempo e o diário de hoje já começa.";
   $("turnos").hidden = !!salvo.length && !deHoje;
-  for (const b of document.querySelectorAll("[data-turno]")) b.setAttribute("aria-pressed", escolha[b.dataset.turno] === b.dataset.tempo);
-  const nomes = { manha: "Manhã", tarde: "Tarde" }, ditos = Object.keys(nomes).filter((t) => escolha[t]);
-  $("dia-escolha").textContent = $("turnos").hidden ? "" : ditos.map((t) => `${nomes[t]}: ${escolha[t].toLowerCase()}.`).join(" ");
+  for (const b of document.querySelectorAll("[data-turno]")) b.setAttribute("aria-pressed", tempo[b.dataset.turno] === b.dataset.tempo);
+  const nomes = { manha: "Manhã", tarde: "Tarde" }, ditos = Object.keys(nomes).filter((t) => tempo[t]);
+  $("dia-escolha").textContent = $("turnos").hidden ? "" : ditos.map((t) => `${nomes[t]}: ${tempo[t].toLowerCase()}.`).join(" ");
   $("dia-ir").hidden = !(ditos.length || salvo.length || rascunho);
   $("dia-ir").textContent = ditos.length && !$("turnos").hidden || rascunho ? "Continuar o diário" : "Abrir os diários";
-  $("dia-ir").href = PAGINA_DIARIO + (ditos.length && !$("turnos").hidden ? "#" + new URLSearchParams(escolha) : "");
+  $("dia-ir").href = PAGINA_DIARIO + (tocou && !$("turnos").hidden ? "#" + new URLSearchParams(escolha) : "");
 }
 function mostrarNumeros(r) {
   const quadro = (nome, valor, ...resto) => {
@@ -50,7 +51,7 @@ function mostrarNumeros(r) {
     return d;
   };
   const { medicoes: m, diarios: d, ata } = r, quadros = [];
-  if (r.contratos.length) quadros.push(quadro("A pagar nas medições abertas", reais(m.valor), m.quantas ? `em ${plural(m.quantas, "medição", "medições")}` : "nada lançado ainda", m.semConta && `${plural(m.semConta, "contrato fora da conta: falta um dado", "contratos fora da conta: faltam dados")}`));
+  if (r.contratos.length || m.semConta) quadros.push(quadro("A pagar nas medições abertas", reais(m.valor), m.quantas ? `em ${plural(m.quantas, "medição", "medições")}` : "nada lançado ainda", m.semConta && `${plural(m.semConta, "contrato fora da conta: falta um dado", "contratos fora da conta: faltam dados")}`));
   if (r.feito !== null) quadros.push(quadro("Contratos feitos", r.feito + "%", barra(r.feito)));
   if (d.total) {
     const dias = d.ultimo ? diasEntre(d.ultimo, hojeISO()) : null;
@@ -131,7 +132,11 @@ $("abrir-menu").hidden = false;
 $("abrir-menu").onclick = () => menu(!document.body.classList.contains("com-menu"));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("com-menu")) { menu(false); $("abrir-menu").focus(); } });
 // Voltar de uma ferramenta, trocar de aba ou virar o dia atualiza a tela.
-addEventListener("pageshow", (e) => { if (e.persisted) { escolha = {}; menu(false); } desenhar(); });
-addEventListener("storage", desenhar);
+addEventListener("pageshow", (e) => { if (e.persisted) { escolha = {}; desenhado = ""; menu(false); } desenhar(); });
+addEventListener("storage", (e) => {
+  // O diário mudou em outra aba: vale o que está lá.
+  if (e.key === "rascunho-diario-de-obra") { escolha = {}; desenhado = ""; }
+  desenhar();
+});
 document.addEventListener("visibilitychange", desenhar);
 desenhar();

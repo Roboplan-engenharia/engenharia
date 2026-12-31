@@ -35,6 +35,9 @@ test("nada guardado, ou guardado estragado, não quebra a tela", () => {
   assert.deepStrictEqual([r.contratos, r.feito, r.proxima, r.diarios.total, r.rascunho, r.ata.pendencias], [[], null, null, 0, null, []]);
   const ruim = resumir({ hoje, contratos: [null, {}, 5, { ...A, itens: null }, A], diarios: [null, {}, { data: "x" }], rascunho: 7, ata: { data: 3, pendencias: [null, "x"] } });
   assert.deepStrictEqual([ruim.contratos.length, ruim.diarios.total, ruim.ata.pendencias.length], [1, 0, 0]);
+  assert.strictEqual(ruim.medicoes.semConta, 4); // contrato ilegível é avisado, não some
+  assert.deepStrictEqual(resumir({ hoje, ata: { data: "2027-99-99", pendencias: "x" } }).ata, { data: "", pendencias: [], vencidas: 0 });
+  assert.deepStrictEqual([resumir({ hoje, contratos: [{ ...A, fim: "2027-02-30" }] }).proxima.dias, resumir({ hoje, rascunho: { campos: { data: hoje, manha: 5 }, base: {} } }).rascunho.manha], [null, "5"]);
   const igual = { data: hoje, obra: "" };
   assert.strictEqual(resumir({ hoje, rascunho: { campos: igual, base: { ...igual } } }).rascunho, null);
 });
