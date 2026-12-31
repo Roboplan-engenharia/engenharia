@@ -24,3 +24,7 @@ Confira os resultados antes de usar em contrato, compra ou concretagem.
 ## Para quem programa
 
 As contas ficam em `comum/calculos.js`, separadas da tela. Para rodar os testes, use `node --test testes/calculos.test.js`.
+
+## Licença
+
+Você pode usar, copiar, mudar e distribuir estes códigos de graça, desde que mantenha o aviso da [licença MIT](LICENSE).
